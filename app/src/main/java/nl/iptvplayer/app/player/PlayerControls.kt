@@ -101,7 +101,7 @@ fun PlayerControls(
     /** The intro the app learned for this series from the viewer's seeking. */
     learnedIntro: (PlayItem) -> SkipSegment? = { null },
     /** Countdown before the next episode starts by itself; 0 = never automatically. */
-    autoNextMs: Long = 5_000,
+    autoNextMs: Long = 10_000,
     /** Pause and rewind for live TV; null = live plays without a recording. */
     timeshift: LiveTimeshift? = null,
 ) {
@@ -153,7 +153,10 @@ fun PlayerControls(
     }
     // Read once per episode: what is learned while watching applies from the next episode.
     val learned = remember(index) { item?.takeIf { it.kind == Kind.EPISODE }?.let(learnedIntro) }
+    // Up while "Skip intro" (or recap) shows: hide it for this episode; the intro just plays.
+    var dismissedSkip by remember(index) { mutableStateOf<SegmentType?>(null) }
     val skip = if (isLive) null else skipActionAt(position, duration, segments, learned, item?.kind == Kind.EPISODE)
+        ?.takeIf { it.type != dismissedSkip }
     fun doSkip() {
         val target = skip?.targetMs ?: return
         player.seekTo(target)
@@ -263,7 +266,11 @@ fun PlayerControls(
                 }
                 // Controls hidden:
                 when (e.key) {
-                    Key.DirectionUp, Key.ChannelUp -> if (isLive && queue.items.size > 1) zap(next = false) else show()
+                    Key.DirectionUp, Key.ChannelUp -> when {
+                        isLive && queue.items.size > 1 -> zap(next = false)
+                        skip != null && e.key == Key.DirectionUp -> dismissedSkip = skip.type
+                        else -> show()
+                    }
                     Key.DirectionDown, Key.ChannelDown -> if (isLive && queue.items.size > 1) zap(next = true) else show()
                     Key.DirectionLeft -> if (!isLive) { seekBy(-10_000); showAtSeekBar() } else if (shift != null) { timeshift?.seekBy(player, -LiveTimeshift.STEP_MS); show() }
                     Key.DirectionRight -> if (!isLive) { seekBy(10_000); showAtSeekBar() } else if (shift != null) { timeshift?.seekBy(player, LiveTimeshift.STEP_MS); show() }
