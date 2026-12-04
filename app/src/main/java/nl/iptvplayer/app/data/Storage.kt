@@ -149,7 +149,7 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
 
     // ---------- Playback ----------
 
-    private val _autoNextSeconds = MutableStateFlow(prefs.getInt("autoNextSeconds", 5))
+    private val _autoNextSeconds = MutableStateFlow(prefs.getInt("autoNextSeconds", 10))
     /** Countdown before the next episode starts by itself; 0 = never automatically. */
     val autoNextSeconds: StateFlow<Int> = _autoNextSeconds
 
