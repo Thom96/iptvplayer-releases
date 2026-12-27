@@ -194,6 +194,10 @@ object De : Strings() {
     override val surroundSoundHint = "Dolby- und DTS-Ton geht an den Fernseher oder die Soundbar, wenn diese ihn abspielen können. Bei manchen Filmen kein Ton? Wähle Stereo: Die Box erzeugt den Ton dann selbst."
     override val surroundPassthrough = "Über TV oder Soundbar"
     override val surroundStereo = "Immer Stereo"
+    override val frameRate = "Bildwiederholrate"
+    override val frameRateHint = "Stellt den Fernseher auf die Bildrate des Videos um (50 Hz beim meisten europäischen Fernsehen), damit Kameraschwenks, etwa beim Fußball, flüssig laufen. Manche Fernseher werden beim Umschalten kurz schwarz."
+    override val frameRateMatch = "An Video anpassen"
+    override val frameRateFixed = "Immer gleich"
     override val timeshift = "Live zurückspulen"
     override val timeshiftHint = "Beim Live-Fernsehen speichert die Box die letzten Minuten, damit du pausieren und zurückspulen kannst. Das braucht Speicher auf der Box (30 Minuten HD sind etwa 1 bis 2 GB). Aus: Live-TV läuft direkt."
 

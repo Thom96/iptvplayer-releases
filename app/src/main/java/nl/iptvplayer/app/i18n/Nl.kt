@@ -194,6 +194,10 @@ object Nl : Strings() {
     override val surroundSoundHint = "Dolby- en DTS-geluid gaat naar de tv of soundbar als die zegt dat hij het kan afspelen. Geen geluid bij sommige films? Kies stereo: de box maakt het geluid dan zelf."
     override val surroundPassthrough = "Via tv of soundbar"
     override val surroundStereo = "Altijd stereo"
+    override val frameRate = "Beeldfrequentie"
+    override val frameRateHint = "Zet de tv op de beeldfrequentie van de video (50 Hz bij de meeste Europese tv), zodat camerabewegingen, zoals bij voetbal, vloeiend lopen. Sommige tv's worden bij het omschakelen even zwart."
+    override val frameRateMatch = "Aanpassen aan video"
+    override val frameRateFixed = "Altijd dezelfde"
     override val timeshift = "Live terugspoelen"
     override val timeshiftHint = "Tijdens live tv bewaart de box de laatste minuten, zodat je kunt pauzeren en terugspoelen. Dat kost opslag op de box (30 minuten HD is ongeveer 1 à 2 GB). Uit: live tv speelt rechtstreeks."
 

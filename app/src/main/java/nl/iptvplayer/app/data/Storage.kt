@@ -179,6 +179,15 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
         prefs.edit().putBoolean("surroundPassthrough", on).apply()
     }
 
+    private val _matchFrameRate = MutableStateFlow(prefs.getBoolean("matchFrameRate", false))
+    /** Switch the TV to the video's frame rate while playing (see FrameRateMatcher). Off by default: some TVs blank. */
+    val matchFrameRate: StateFlow<Boolean> = _matchFrameRate
+
+    fun setMatchFrameRate(on: Boolean) {
+        _matchFrameRate.value = on
+        prefs.edit().putBoolean("matchFrameRate", on).apply()
+    }
+
     /** Where the intro of a series is, learned from the viewer's seeking: start and end in ms. */
     fun learnedIntro(seriesId: Int): Pair<Long, Long>? =
         learnedIntros().optJSONArray(seriesId.toString())?.let { it.optLong(0) to it.optLong(1) }

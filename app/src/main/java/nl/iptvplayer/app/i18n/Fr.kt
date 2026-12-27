@@ -194,6 +194,10 @@ object Fr : Strings() {
     override val surroundSoundHint = "Le son Dolby et DTS est envoyé à la TV ou à la barre de son si elle indique pouvoir le lire. Pas de son sur certains films ? Choisissez stéréo : le boîtier produit alors le son lui-même."
     override val surroundPassthrough = "Par la TV ou la barre de son"
     override val surroundStereo = "Toujours stéréo"
+    override val frameRate = "Fréquence d'affichage"
+    override val frameRateHint = "Règle le téléviseur sur la fréquence de la vidéo (50 Hz pour la plupart des chaînes européennes), pour que les mouvements de caméra, comme au football, soient fluides. Certains téléviseurs passent brièvement au noir lors du changement."
+    override val frameRateMatch = "Adapter à la vidéo"
+    override val frameRateFixed = "Toujours la même"
     override val timeshift = "Retour en arrière en direct"
     override val timeshiftHint = "Pendant le direct, le boîtier garde les dernières minutes pour que tu puisses mettre en pause et revenir en arrière. Cela utilise du stockage sur le boîtier (30 minutes en HD font environ 1 à 2 Go). Désactivé : le direct est lu tel quel."
 

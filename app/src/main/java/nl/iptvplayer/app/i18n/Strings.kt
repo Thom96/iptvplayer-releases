@@ -231,6 +231,10 @@ abstract class Strings {
     abstract val surroundSoundHint: String
     abstract val surroundPassthrough: String
     abstract val surroundStereo: String
+    abstract val frameRate: String
+    abstract val frameRateHint: String
+    abstract val frameRateMatch: String
+    abstract val frameRateFixed: String
     abstract val timeshift: String
     abstract val timeshiftHint: String
 
