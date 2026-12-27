@@ -38,6 +38,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -96,7 +100,7 @@ internal fun ChannelRow(
             focusedContentColor = Palette.text,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(12.dp)),
+            focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(12.dp)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
     ) {
@@ -107,12 +111,33 @@ internal fun ChannelRow(
                 modifier = Modifier.width(36.dp).alpha(0.6f),
             )
             Box(Modifier.size(width = 64.dp, height = 40.dp), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = channel.image,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                var logoShown by remember(channel.image) { mutableStateOf(false) }
+                if (!logoShown) {
+                    // No logo (yet): a small tile with the name, so the row doesn't get a hole.
+                    Box(
+                        Modifier.fillMaxSize().background(Palette.text.copy(alpha = 0.08f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            channel.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Palette.textSoft,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                if (channel.image != null) {
+                    AsyncImage(
+                        model = channel.image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        onSuccess = { logoShown = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -267,3 +292,48 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 
+
+/**
+ * Bottom right over the picture in the channel list: the channel you are on, what's on now and next.
+ * [isLive] = this is the channel that is playing behind the lists.
+ */
+@Composable
+internal fun NowInfo(vm: AppViewModel, channel: MediaItem, isLive: Boolean, now: Long, modifier: Modifier = Modifier) {
+    LaunchedEffect(channel.id) { vm.loadEpg(channel.id) }
+    val epg = vm.epg[channel.id].orEmpty()
+    val current = epg.firstOrNull { it.isNow(now) }
+    val next = epg.firstOrNull { it.start >= (current?.end ?: now) }
+    Box(
+        modifier
+            .fillMaxWidth(0.5f)
+            .padding(start = 24.dp, end = 32.dp, top = 48.dp, bottom = 28.dp),
+        contentAlignment = Alignment.BottomEnd,
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
+            if (isLive) {
+                Text(
+                    "LIVE",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Palette.text,
+                    modifier = Modifier.background(Palette.live, RoundedCornerShape(5.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+            Text(channel.title, style = MaterialTheme.typography.headlineMedium, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (current != null) {
+                Text(
+                    "${current.title}  ·  ${hhmm(current.start)} – ${hhmm(current.end)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Palette.textSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (next != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(S.laterAt(hhmm(next.start), next.title), style = MaterialTheme.typography.bodySmall, color = Palette.textMuted, maxLines = 1)
+            }
+        }
+    }
+}

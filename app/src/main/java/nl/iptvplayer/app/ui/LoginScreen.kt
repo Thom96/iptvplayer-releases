@@ -93,7 +93,7 @@ fun LoginScreen(vm: AppViewModel, state: AppState.Login) {
     Row(Modifier.fillMaxSize().padding(horizontal = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             GalloLogo(size = 72.sp)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 S.loginIntro,
                 style = MaterialTheme.typography.bodyLarge,
@@ -153,8 +153,8 @@ fun LoginScreen(vm: AppViewModel, state: AppState.Login) {
 }
 
 /**
- * Loading screen. When downloading the lists ([AppState.Loading.quick] = false) the rooster's grain game
- * with explanation; on a quick start from the saved lists only the logo and a rooster that crows once.
+ * Loading screen. When downloading the lists ([AppState.Loading.quick] = false) the rooster with a progress
+ * bar and an explanation; on a quick start from the saved lists only the rooster, who nods once.
  */
 @Composable
 fun LoadingScreen(state: AppState.Loading, onRoosterDone: () -> Unit = {}) {
@@ -164,12 +164,10 @@ fun LoadingScreen(state: AppState.Loading, onRoosterDone: () -> Unit = {}) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (state.quick) {
-            GalloLogo(64.sp)
-            Spacer(Modifier.height(28.dp))
             LoadingRooster(state.progress, quick = true, finished = state.finished, onFinished = onRoosterDone)
         } else {
             LoadingRooster(state.progress, finished = state.finished, onFinished = onRoosterDone)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(36.dp))
             Text(state.message, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
             Text(

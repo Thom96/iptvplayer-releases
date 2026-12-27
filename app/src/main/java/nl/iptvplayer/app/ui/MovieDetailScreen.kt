@@ -139,7 +139,7 @@ fun MovieDetailScreen(vm: AppViewModel, item: MediaItem) {
 }
 
 /**
- * Top of a detail screen from the brandbook: title in Young Serif, stars in champagne followed
+ * Top of a detail screen: bold title, stars in gold followed
  * by year, duration or seasons, a description and the buttons below it.
  */
 @Composable
@@ -195,7 +195,7 @@ internal fun DetailHeader(
 }
 
 /**
- * Background of a detail screen: the image top right at full strength, fading to petrol on the
+ * Background of a detail screen: the image top right at full strength, fading to the ground colour on the
  * left and at the bottom, so the text on the left and the rows at the bottom are always readable.
  */
 @Composable

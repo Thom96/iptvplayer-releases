@@ -1,5 +1,7 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -102,6 +104,16 @@ import nl.iptvplayer.app.player.timeshift.LiveTimeshift
 import nl.iptvplayer.app.player.timeshift.TimeshiftBar
 import nl.iptvplayer.app.player.timeshift.liveMediaItem
 import nl.iptvplayer.app.player.timeshift.rememberTimeshiftState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.withFrameNanos
+import nl.iptvplayer.app.data.LiveGroups
+import nl.iptvplayer.app.data.LiveGroup
+import nl.iptvplayer.app.i18n.appLocale
+import nl.iptvplayer.app.i18n.I18n
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.Text
+import androidx.tv.material3.MaterialTheme
 
 
 
@@ -116,13 +128,19 @@ private const val CHANNEL_PIVOT = 0.35f
 private class ChannelListPosition(val index: Int, val offset: Int, val focusedKey: String?)
 
 private val liveCategoryMemory = java.util.WeakHashMap<Library, HashMap<String, ChannelListPosition>>()
-private val CAT_WIDTH = 190.dp
+private val GROUP_WIDTH = 190.dp
+private val SUB_WIDTH = 200.dp
+private val CHANNEL_WIDTH = 380.dp
+
+/** First column of the categories: a special list, a single category ([catId]) or a country ([group]). */
+private class GroupEntry(val key: String, val label: String, val count: Int, val catId: String?, val group: LiveGroup? = null)
 private val ARROWS = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right)
 
 
 /**
  * Live TV, with at the top a choice between the channel list and the TV guide ([LiveGuide]).
- * Channel list: three columns with categories, channels (with what's on now) and a preview with guide.
+ * Channel list: the picture fills the tab, with the channels (and what's on now) on the left; Left opens the
+ * categories, grouped per country.
  * OK = the same picture full screen; there you zap with up/down and Back takes you to the list again.
  * One player serves the preview in both views and full screen.
  */
@@ -147,7 +165,6 @@ fun LiveTab(vm: AppViewModel, library: Library) {
     val recentChannels = remember(recentKeys, all) { recentKeys.mapNotNull { all.byKey[it] } }
 
     var selectedCat by rememberSaveable { mutableStateOf(CAT_ALL) }
-    var catHasFocus by remember { mutableStateOf(false) }
     val catEntries = remember(favChannels, recentChannels, library, providerCats, counts) {
         buildList {
             if (favChannels.isNotEmpty()) add(Triple(CAT_FAV, S.tabFavorites, favChannels.size))
@@ -346,23 +363,48 @@ fun LiveTab(vm: AppViewModel, library: Library) {
     // ---------- Layout ----------
 
     val catFocus = rememberListFocusMemory()
+    val subFocus = rememberListFocusMemory()
     val channelFocus = rememberListFocusMemory()
     val guideCatFocus = rememberListFocusMemory()
     val channelListFocus = remember { FocusRequester() }
-    // If "Favourites" or "Recently watched" appears at the top, scroll it into view instead of hiding it above.
-    val catListState = rememberLazyListState()
-    LaunchedEffect(favChannels.isEmpty(), recentChannels.isEmpty()) {
-        if (catListState.firstVisibleItemIndex <= 2) catListState.scrollToItem(0)
-    }
+    val groupListFocus = remember { FocusRequester() }
+    val subListFocus = remember { FocusRequester() }
 
     var rootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var previewRect by remember { mutableStateOf<Rect?>(null) }
-    /** Marks the box where the preview picture goes (in the channel list or in the TV guide). */
+    /** Marks the box where the preview picture goes in the TV guide. */
     val previewBox = Modifier.onGloballyPositioned { c -> rootCoords?.let { previewRect = it.localBoundingBoxOf(c) } }
 
     var guideMode by rememberSaveable { mutableStateOf(false) }
     val listTabFocus = remember { FocusRequester() }
     val guideTabFocus = remember { FocusRequester() }
+
+    // Categories: first column = Favourites, Recent, All and the provider's categories grouped per country
+    // ("NL | Sport" and "NL | News" become "Netherlands" with "Sport" and "News"); second column = the
+    // categories of the focused country. Hidden behind Left, so the picture gets the room.
+    val groups = remember(providerCats) { LiveGroups.group(providerCats) }
+    val groupEntries = remember(groups, favChannels, recentChannels, library, counts, I18n.language) {
+        buildList {
+            if (favChannels.isNotEmpty()) add(GroupEntry(CAT_FAV, S.tabFavorites, favChannels.size, CAT_FAV))
+            if (recentChannels.isNotEmpty()) add(GroupEntry(CAT_RECENT, S.recentlyWatched, recentChannels.size, CAT_RECENT))
+            add(GroupEntry(CAT_ALL, S.allChannels, library.live.size, CAT_ALL))
+            groups.forEach { g ->
+                val n = g.categories.sumOf { counts[it.category.id] ?: 0 }
+                if (g.isGroup) add(GroupEntry(g.key, LiveGroups.countryName(g.code!!, appLocale), n, null, g))
+                else {
+                    // A country with just one category shows as the country ("United Kingdom", not a bare "General").
+                    val label = LiveGroups.countryOf(g.name)?.let { (code, _) -> LiveGroups.countryName(code, appLocale) }
+                        ?: TextMatch.displayTitle(g.name)
+                    add(GroupEntry(g.key, label, n, g.categories.first().category.id))
+                }
+            }
+        }
+    }
+    val selectedGroup = groupEntries.firstOrNull { it.catId == selectedCat || it.group?.categories?.any { s -> s.category.id == selectedCat } == true }
+    var shownGroupKey by remember { mutableStateOf<String?>(null) }
+    val shownGroup = groupEntries.firstOrNull { it.key == (shownGroupKey ?: selectedGroup?.key) }
+    var catOpen by remember { mutableStateOf(false) }
+    var groupsHaveFocus by remember { mutableStateOf(false) }
 
     fun selectCategory(id: String) {
         if (selectedCat == id) return
@@ -374,6 +416,30 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         selectedCat = id
         val saved = catMemory[id]
         scope.launch { channelListState.scrollToItem(saved?.index ?: 0, saved?.offset ?: 0) }
+    }
+
+    fun closeCategories() {
+        catOpen = false
+        shownGroupKey = null
+        scope.launch { channelListFocus.requestSafely() }
+    }
+
+    // Opening: focus on the chosen category (in the second column if it belongs to a country).
+    LaunchedEffect(catOpen) {
+        if (!catOpen) return@LaunchedEffect
+        shownGroupKey = null
+        withFrameNanos { }
+        if (selectedGroup?.group != null) subListFocus.requestSafely() else groupListFocus.requestSafely()
+    }
+    BackHandler(enabled = catOpen && !fullscreen) { closeCategories() }
+
+    val breadcrumb = when {
+        selectedGroup == null -> S.allChannels
+        selectedGroup.group != null -> {
+            val sub = selectedGroup.group.categories.firstOrNull { it.category.id == selectedCat }
+            "${selectedGroup.label}  ›  ${sub?.let { TextMatch.displayTitle(it.label) }.orEmpty()}"
+        }
+        else -> selectedGroup.label
     }
 
     Box(
@@ -393,14 +459,43 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                 }
             },
     ) {
+        if (!guideMode && !fullscreen) {
+            // The picture fills the tab; a dark shade on the left keeps the lists readable.
+            val reach by animateFloatAsState(if (catOpen) 0.9f else 0.62f, label = "shade")
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        0f to Palette.background.copy(alpha = 0.96f),
+                        reach * 0.62f to Palette.background.copy(alpha = 0.9f),
+                        reach to Color.Transparent,
+                    ),
+                ),
+            )
+            // A soft shade in the bottom right corner for the info over the picture.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(Palette.background.copy(alpha = 0.85f), Color.Transparent),
+                            center = Offset(size.width, size.height),
+                            radius = size.width * 0.45f,
+                        ),
+                    )
+                },
+            )
+            val info = focused ?: playing
+            if (info != null && !catOpen) {
+                NowInfo(vm, info, isLive = info.key == playingKey, now = now, modifier = Modifier.align(Alignment.BottomEnd))
+            }
+        }
         Column(
             Modifier
                 .fillMaxSize()
-                // From the side rail straight into the channel list (where you were), not into the categories.
+                // From the side rail straight into the channel list (where you were).
                 .focusProperties { enter = { if (guideMode) FocusRequester.Default else channelFocus.target ?: channelListFocus } }
                 .focusGroup()
                 .alpha(if (fullscreen) 0f else 1f)
-                .padding(start = 32.dp, end = 32.dp, top = 4.dp),
+                .padding(start = if (guideMode) 32.dp else 24.dp, end = 32.dp, top = 4.dp),
         ) {
         // Channels or TV guide. Coming up from below always lands on the active one; focus = select.
         Row(
@@ -413,13 +508,13 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                 text = S.channels,
                 selected = !guideMode,
                 onClick = { guideMode = false },
-                modifier = Modifier.focusRequester(listTabFocus).onFocusChanged { if (it.isFocused) guideMode = false },
+                modifier = Modifier.focusRequester(listTabFocus).onFocusChanged { if (it.isFocused) { guideMode = false; catOpen = false } },
             )
             ChipButton(
                 text = S.tabGuide,
                 selected = guideMode,
                 onClick = { guideMode = true },
-                modifier = Modifier.focusRequester(guideTabFocus).onFocusChanged { if (it.isFocused) guideMode = true },
+                modifier = Modifier.focusRequester(guideTabFocus).onFocusChanged { if (it.isFocused) { guideMode = true; catOpen = false } },
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -452,57 +547,116 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                 },
             )
         } else {
+        // Where you are, e.g. "Netherlands › Sport · 12 channels".
+        Row(Modifier.padding(start = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(breadcrumb, style = MaterialTheme.typography.titleSmall, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "  ·  ${S.channelCount(formatCount(channels.size))}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.textMuted,
+                maxLines = 1,
+            )
+        }
         Row(
             Modifier
-                .fillMaxSize()
-                // With the arrow keys the focus must not leave the lists to the navigation rail (you'd switch
-                // tabs by accident); that goes with Back. Up goes to "Channels / TV guide"; left from the
-                // categories goes to the side rail (which puts focus on this tab).
+                .weight(1f)
+                // With the arrow keys the focus must not leave the lists to the side rail (you'd switch tabs by
+                // accident); that goes with Back. Up goes to "Channels / TV guide"; left from the first category
+                // column goes to the side rail (which puts focus on this tab).
                 .focusProperties {
                     exit = {
-                        val allowed = it == FocusDirection.Up || (it == FocusDirection.Left && catHasFocus)
+                        val allowed = it == FocusDirection.Up || (it == FocusDirection.Left && groupsHaveFocus)
                         if (it in ARROWS && !allowed) FocusRequester.Cancel else FocusRequester.Default
                     }
                 }
                 .focusGroup(),
         ) {
-            // Column 1: categories, always as a plain list.
-            LazyColumn(
-                Modifier
-                    .width(CAT_WIDTH)
-                    .fillMaxHeight()
-                    .onFocusChanged { catHasFocus = it.hasFocus }
-                    .enterFocusAt(catFocus),
-                state = catListState,
-                contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items(catEntries, key = { it.first }) { (id, name, count) ->
-                    ChipButton(
-                        text = name,
-                        selected = selectedCat == id,
-                        onClick = { selectCategory(id) },
-                        trailing = formatCount(count),
-                        fill = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { if (it.isFocused) selectCategory(id) }
-                            .listFocusTarget(catFocus, selectedCat == id),
-                    )
+            if (catOpen) {
+                // Column 1: Favourites, Recent, All, countries and single categories.
+                LazyColumn(
+                    Modifier
+                        .width(GROUP_WIDTH)
+                        .fillMaxHeight()
+                        .onFocusChanged { groupsHaveFocus = it.hasFocus }
+                        .focusRequester(groupListFocus)
+                        .enterFocusAt(catFocus),
+                    contentPadding = PaddingValues(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(groupEntries, key = { it.key }) { entry ->
+                        val chosen = entry.key == selectedGroup?.key
+                        ChipButton(
+                            text = entry.label,
+                            selected = chosen,
+                            onClick = { entry.catId?.let(::selectCategory); if (entry.catId != null) closeCategories() else scope.launch { subListFocus.requestSafely() } },
+                            trailing = if (entry.group == null) formatCount(entry.count) else "›",
+                            fill = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged {
+                                    if (it.isFocused) {
+                                        shownGroupKey = entry.key
+                                        entry.catId?.let(::selectCategory)
+                                    }
+                                }
+                                .listFocusTarget(catFocus, chosen),
+                        )
+                    }
                 }
+                // Column 2: the categories of the focused country.
+                val subs = shownGroup?.group?.categories
+                if (subs != null) {
+                    Spacer(Modifier.width(8.dp))
+                    LazyColumn(
+                        Modifier.width(SUB_WIDTH).fillMaxHeight().focusRequester(subListFocus).enterFocusAt(subFocus),
+                        contentPadding = PaddingValues(bottom = 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        // Entering a country you are not in starts at its first category, not at the nearest one.
+                        val chosenInside = subs.any { it.category.id == selectedCat }
+                        itemsIndexed(subs, key = { _, it -> it.category.id }) { i, sub ->
+                            val id = sub.category.id
+                            ChipButton(
+                                text = TextMatch.displayTitle(sub.label),
+                                selected = selectedCat == id,
+                                onClick = { selectCategory(id); closeCategories() },
+                                trailing = formatCount(counts[id] ?: 0),
+                                fill = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { if (it.isFocused) selectCategory(id) }
+                                    .listFocusTarget(subFocus, if (chosenInside) selectedCat == id else i == 0),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
             }
 
-            Spacer(Modifier.width(12.dp))
-
-            // Column 2: channels. The focused channel stays at the same height and the list slides underneath;
-            // holding an arrow key moves at a calm pace.
+            // Channels. The focused channel stays at the same height and the list slides underneath; holding an
+            // arrow key moves at a calm pace. Left opens the categories; entering the list closes them again.
             val channelTarget = if (focusedCat == selectedCat) focusedKey else catMemory[selectedCat]?.focusedKey ?: playingKey
             val pivot = remember(channelListState) {
                 PivotBringIntoView(CHANNEL_PIVOT, { channelListState.canScrollBackward }, { channelListState.canScrollForward })
             }
             CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyColumn(
-                Modifier.weight(1f).fillMaxHeight().calmHeldKeys().focusRequester(channelListFocus).enterFocusAt(channelFocus),
+                Modifier
+                    .width(CHANNEL_WIDTH)
+                    .fillMaxHeight()
+                    .alpha(if (catOpen) 0.5f else 1f)
+                    .onFocusChanged { if (it.hasFocus && catOpen) { catOpen = false; shownGroupKey = null } }
+                    .onPreviewKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && !catOpen) {
+                            catOpen = true
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .calmHeldKeys()
+                    .focusRequester(channelListFocus)
+                    .enterFocusAt(channelFocus),
                 state = channelListState,
                 contentPadding = PaddingValues(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -534,20 +688,14 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                 }
             }
             }
-
-            Spacer(Modifier.width(16.dp))
-
-            // Column 3: preview + guide
-            Column(Modifier.width(280.dp).fillMaxHeight()) {
-                Box(
-                    previewBox
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .background(Palette.video, RoundedCornerShape(12.dp)),
-                )
-                val info = focused ?: playing
-                if (info != null) EpgPanel(vm, info, now)
-            }
+        }
+        if (!catOpen) {
+            Text(
+                "◀  ${S.categories}",
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.textMuted,
+                modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 14.dp),
+            )
         }
         }
         }
@@ -555,8 +703,9 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         // Player layer: lies over the preview box, or over the whole screen. Same view = no reloading.
         val rect = previewRect
         val density = LocalDensity.current
+        val behindLists = !guideMode && !fullscreen
         val layer = when {
-            fullscreen -> Modifier.fillMaxSize()
+            fullscreen || behindLists -> Modifier.fillMaxSize()
             rect != null -> with(density) {
                 Modifier
                     .offset { IntOffset(rect.left.toInt(), rect.top.toInt()) }
@@ -566,7 +715,9 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         }
         Box(
             layer
-                .background(Palette.video)
+                // Same view in every mode (no reloading); in the channel list it lies behind the lists.
+                .zIndex(if (behindLists) -1f else 1f)
+                .background(if (behindLists && playingKey == null) Palette.background else Palette.video)
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = {
                         if (vm.liveFullscreen) infoTick++ else currentPlaying?.let(::enterFullscreen)
@@ -588,7 +739,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             )
             when {
                 playError -> CenterNote(S.channelUnavailable)
-                playingKey == null && !fullscreen -> CenterNote(S.previewHint)
+                playingKey == null && guideMode && !fullscreen -> CenterNote(S.previewHint)
             }
             val liveShift = shift
             // While paused or rewound the bar stays, so you can see how far behind live you are.

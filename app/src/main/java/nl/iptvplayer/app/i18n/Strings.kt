@@ -65,6 +65,8 @@ abstract class Strings {
     abstract val series: String
     abstract val channels: String
     abstract val play: String
+    /** Button that opens the detail screen of a film or series. */
+    abstract val details: String
     abstract val favorite: String
     abstract val inFavorites: String
     abstract val watched: String
@@ -143,6 +145,7 @@ abstract class Strings {
     abstract val sortRating: String
     abstract val sortYear: String
     abstract val allChannels: String
+    abstract val categories: String
     abstract val all: String
     abstract fun channelCount(n: String): String
     abstract fun titleCount(n: String): String

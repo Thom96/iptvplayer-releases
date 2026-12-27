@@ -116,11 +116,13 @@ class ChannelScrollingTest {
         repeat(2) { press(Key.DirectionDown) }
         val chosen = focusedChannel()
         assertEquals(start + 2, chosen)
-        press(Key.DirectionLeft) // categories: "All channels"
-        press(Key.DirectionDown) // next category
-        press(Key.DirectionRight)
+        press(Key.DirectionLeft) // categories open on "All channels"
+        press(Key.DirectionDown) // "Nederland"
+        press(Key.DirectionRight) // its first category
+        press(Key.DirectionRight) // into that category's channels
         val other = focusedChannel()
-        press(Key.DirectionLeft)
+        press(Key.DirectionLeft) // categories open on the chosen one
+        press(Key.DirectionLeft) // "Nederland"
         press(Key.DirectionUp) // back to "All channels"
         press(Key.DirectionRight)
         assertEquals("back on the channel you were on (other category showed $other)", chosen, focusedChannel())

@@ -4,7 +4,6 @@ import nl.iptvplayer.app.i18n.S
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -46,6 +45,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -134,7 +133,8 @@ fun HomeScreen(vm: AppViewModel) {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(start = if (showRail) RailWidth else 0.dp, top = if (showRail) 16.dp else 0.dp),
+                // Home starts with artwork right at the top edge; the other tabs keep a small margin.
+                .padding(start = if (showRail) RailWidth else 0.dp, top = if (showRail && tab != HomeTab.HOME) 16.dp else 0.dp),
         ) {
             tabHolder.SaveableStateProvider(tab.name) {
                 when (tab) {
@@ -171,8 +171,8 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 /**
- * Side rail from the brandbook: icons on the darkest layer, expands with labels as soon as it has focus.
- * Expanded it lies over the content, so the content doesn't jump.
+ * Side rail: icons on the ground colour, expands with labels as soon as it has focus. Expanded it lies over the
+ * content behind a dark gradient, so the content doesn't jump.
  */
 @Composable
 private fun NavRail(
@@ -188,7 +188,11 @@ private fun NavRail(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Palette.rail),
+                // Collapsed the icons sit right on the ground; expanded a dark panel that fades out at its edge.
+                .background(
+                    if (expanded) Brush.horizontalGradient(0.78f to Palette.rail, 1f to Palette.rail.copy(alpha = 0f))
+                    else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)),
+                ),
         )
         Column(
             // Fits within 540 dp height (Chromecast with Google TV: 1920×1080 at density 2).
@@ -196,11 +200,11 @@ private fun NavRail(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(Modifier.height(44.dp).padding(start = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Collapsed only the TV (the o), expanded the whole wordmark.
+                // Collapsed only the rooster (the o), expanded the whole wordmark.
                 if (expanded) {
                     GalloWordmark(size = 30.sp)
                 } else {
-                    Image(painterResource(R.drawable.gallo_o), contentDescription = "Gallo", modifier = Modifier.size(width = 36.dp, height = 33.dp))
+                    Image(painterResource(R.drawable.gallo_mark), contentDescription = "Gallo", modifier = Modifier.size(34.dp))
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -221,7 +225,7 @@ private fun NavRail(
     }
 }
 
-/** Item in the side rail: active = silver white surface, focus = champagne border (as everywhere in the app). */
+/** Item in the side rail: active = white text on a light layer, focus = warm white surface with dark text. */
 @Composable
 private fun RailItem(tab: HomeTab, selected: Boolean, expanded: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(12.dp)
@@ -234,13 +238,10 @@ private fun RailItem(tab: HomeTab, selected: Boolean, expanded: Boolean, onSelec
             .tapToClick(onSelect),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Palette.text else Color.Transparent,
-            contentColor = if (selected) Palette.background else Palette.textMuted,
-            focusedContainerColor = if (selected) Palette.text else Palette.surfaceFocused,
-            focusedContentColor = if (selected) Palette.background else Palette.text,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = shape),
+            containerColor = if (selected) Palette.surface else Color.Transparent,
+            contentColor = if (selected) Palette.text else Palette.textMuted,
+            focusedContainerColor = Palette.focus,
+            focusedContentColor = Palette.background,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
@@ -271,10 +272,9 @@ private fun RailProfileItem(vm: AppViewModel, expanded: Boolean) {
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             contentColor = Palette.textMuted,
-            focusedContainerColor = Palette.surfaceFocused,
-            focusedContentColor = Palette.text,
+            focusedContainerColor = Palette.focus,
+            focusedContentColor = Palette.background,
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = shape)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {

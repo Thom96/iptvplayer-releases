@@ -135,7 +135,7 @@ private fun ArchiveChannelRow(channel: MediaItem, selected: Boolean, onFocused: 
             focusedContentColor = Palette.text,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(12.dp)),
+            focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(12.dp)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
     ) {

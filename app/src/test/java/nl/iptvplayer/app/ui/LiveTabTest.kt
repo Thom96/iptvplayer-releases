@@ -87,34 +87,39 @@ class LiveTabTest {
         rule.mainClock.advanceTimeBy(2_000)
     }
 
+    private fun shows(text: String) =
+        rule.onAllNodes(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
     @Test
-    fun categoriesStayAPlainListAndLeftReachesTheMenu() {
+    fun leftOpensTheCategoriesPerCountryAndThenReachesTheMenu() {
         openLive()
-        // Into the channel list (from the categories or the tabs, whichever right landed on).
-        while (focusedLeftDp() < 300f) press(if (focusedBounds().top / 2f < 50f) Key.DirectionDown else Key.DirectionRight)
-        press(Key.DirectionDown)
-        rule.mainClock.advanceTimeBy(2_000) // preview starts
+        rule.mainClock.advanceTimeBy(2_000) // preview starts behind the list
         val channels = focusedLeftDp()
-        assertTrue("channel list next to the categories: $channels", channels in 300f..360f)
+        assertTrue("channel list on the left, next to the side rail: $channels", channels in 90f..130f)
+        assertTrue("categories hidden at first", !shows("Nederland"))
         shot("live-channels")
 
         press(Key.DirectionLeft)
-        val categories = focusedLeftDp()
-        assertTrue("left: categories, next to the side rail: $categories", categories in 100f..130f)
-        // The categories don't collapse: still the same width when the focus is back in the channels.
+        assertTrue("left opens the categories", shows(S.allChannels) && shows("Nederland"))
+        assertTrue("focus on the chosen category (All channels): ${focusedLeftDp()}", focusedLeftDp() in 90f..130f)
+        press(Key.DirectionDown) // "Nederland": a country with its own categories
         press(Key.DirectionRight)
-        assertTrue("right: back in the channel list", focusedLeftDp() in 300f..360f)
-        assertTrue(
-            "categories still visible",
-            rule.onAllNodes(androidx.compose.ui.test.hasText(S.allChannels), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
-        )
+        val sub = focusedLeftDp()
+        assertTrue("right: the categories of the Netherlands: $sub", sub in 280f..320f)
+        assertTrue("sport is one of them", shows("Sport"))
+        shot("live-categories")
+
+        press(Key.DirectionRight)
+        assertTrue("right again: back in the channel list, categories closed", !shows("Sport") || focusedLeftDp() < 140f)
+        assertTrue("in the list: ${focusedLeftDp()}", focusedLeftDp() in 90f..130f)
+        assertTrue("where you are is shown", shows("Nederland  ›  Algemeen"))
+
+        press(Key.DirectionLeft) // opens on the chosen category, in the country's column
+        assertTrue("on the chosen category: ${focusedLeftDp()}", focusedLeftDp() in 280f..320f)
         press(Key.DirectionLeft)
         press(Key.DirectionLeft)
-        assertTrue("left once more: in the side rail", focusedLeftDp() < 76f)
-        assertTrue(
-            "still on the Live tab",
-            rule.onAllNodes(androidx.compose.ui.test.hasText(S.allChannels), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
-        )
+        assertTrue("left from the first column: in the side rail", focusedLeftDp() < 76f)
+        assertTrue("still on the Live tab", shows("NPO 1") || shows(S.allChannels))
         press(Key.DirectionUp)
         rule.mainClock.advanceTimeBy(2_000)
     }

@@ -138,7 +138,7 @@ fun Modifier.tapToClick(onClick: () -> Unit, onLongClick: (() -> Unit)? = null):
 
 @Composable
 internal fun focusBorder() = CardDefaults.border(
-    focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = CardShape),
+    focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = CardShape),
 )
 
 /** Poster for a movie or series (2:3). Long press = favourite on/off. */
@@ -292,7 +292,14 @@ fun ProgressCard(progress: Progress, onClick: () -> Unit, modifier: Modifier = M
                     modifier = Modifier.fillMaxSize(),
                 )
                 // A queued next episode (not started yet) has no progress bar.
-                if (progress.durationMs > 0) ProgressBar(progress.fraction, Modifier.align(Alignment.BottomCenter))
+                if (progress.durationMs > 0) {
+                    // Inset bar over a soft shade, so it reads on light artwork too.
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Palette.scrim))),
+                    )
+                    ProgressBar(progress.fraction, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 10.dp))
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -308,12 +315,13 @@ fun ProgressCard(progress: Progress, onClick: () -> Unit, modifier: Modifier = M
 
 @Composable
 fun ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(4.dp).background(Palette.text.copy(alpha = 0.2f))) {
-        Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(Palette.accent))
+    val shape = RoundedCornerShape(50)
+    Box(modifier.fillMaxWidth().height(4.dp).clip(shape).background(Palette.track)) {
+        Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(shape).background(Palette.accent))
     }
 }
 
-/** Selectable button for categories, sort orders and seasons: active = silver white, focus = champagne border. */
+/** Selectable button for categories, sort orders and seasons: active = white text on a light layer, focus = warm white surface. */
 @Composable
 fun ChipButton(
     text: String,
@@ -328,13 +336,10 @@ fun ChipButton(
         modifier = modifier.tapToClick(onClick),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Palette.text else Color.Transparent,
-            contentColor = if (selected) Palette.background else Palette.textMuted,
-            focusedContainerColor = if (selected) Palette.text else Palette.surfaceFocused,
-            focusedContentColor = if (selected) Palette.background else Palette.text,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(12.dp)),
+            containerColor = if (selected) Palette.surfaceFocused else Color.Transparent,
+            contentColor = if (selected) Palette.text else Palette.textMuted,
+            focusedContainerColor = Palette.focus,
+            focusedContentColor = Palette.background,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {
@@ -362,19 +367,17 @@ fun ChipButton(
 
 @Composable
 fun ActionButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) {
-    // Brandbook: pill; primary = silver white, secondary = light layer; focus = champagne border.
+    // Pill; primary = warm white, secondary = light layer; focus = warm white and a little larger.
     Button(
         onClick = onClick,
         modifier = modifier.tapToClick(onClick),
         colors = ButtonDefaults.colors(
-            containerColor = if (primary) Palette.text else Palette.surfaceFocused,
+            containerColor = if (primary) Palette.text.copy(alpha = 0.92f) else Palette.surfaceFocused,
             contentColor = if (primary) Palette.background else Palette.text,
-            focusedContainerColor = Palette.text,
+            focusedContainerColor = Palette.focus,
             focusedContentColor = Palette.background,
         ),
-        border = ButtonDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(50)),
-        ),
+        scale = ButtonDefaults.scale(focusedScale = 1.08f),
     ) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(20.dp))
@@ -429,7 +432,7 @@ fun TvTextField(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (focused) Palette.surfaceFocused else Palette.surface)
-                    .border(2.dp, if (focused) Palette.accent else Color.Transparent, RoundedCornerShape(10.dp))
+                    .border(3.dp, if (focused) Palette.focus else Color.Transparent, RoundedCornerShape(10.dp))
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -467,12 +470,12 @@ fun <T> LazyListScope.section(
     if (items.isEmpty()) return
     item(key = "title:$id") {
         Row(
-            Modifier.padding(start = 56.dp, end = 56.dp, top = if (subRow) 12.dp else 28.dp, bottom = if (subRow) 6.dp else 12.dp),
+            Modifier.padding(start = 56.dp, end = 56.dp, top = if (subRow) 12.dp else 24.dp, bottom = if (subRow) 4.dp else 6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
                 title,
-                style = if (subRow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+                style = if (subRow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 color = if (subRow) Palette.textMuted else Palette.text,
             )
             if (hint != null) {

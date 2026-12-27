@@ -263,7 +263,7 @@ private fun EpisodeCard(
                     Icon(
                         Icons.Filled.CheckCircle, S.watched,
                         Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp).background(Palette.badge, CircleShape),
-                        tint = Palette.online,
+                        tint = Palette.accent,
                     )
                 }
                 if (progress != null && progress.durationMs > 0) {
