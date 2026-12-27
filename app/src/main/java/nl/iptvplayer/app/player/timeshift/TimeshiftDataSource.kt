@@ -29,6 +29,8 @@ class TimeshiftDataSource private constructor(
     private var offset = 0L
     private var file: RandomAccessFile? = null
     @Volatile private var closed = false
+    /** The piece this playback started at; a gap after it ends this playback (see [TimeshiftGapException]). */
+    private var startSeq = 0
 
     override fun open(dataSpec: DataSpec): Long {
         transferInitializing(dataSpec)
@@ -37,6 +39,7 @@ class TimeshiftDataSource private constructor(
         val (rec, origin) = timeshift.openForPlayback(dataSpec.uri, dataSpec.position == 0L)
         recorder = rec
         seq = origin
+        startSeq = origin
         offset = 0
         // Reopened halfway (after a read error): skip what was already read.
         var skip = dataSpec.position
@@ -56,6 +59,11 @@ class TimeshiftDataSource private constructor(
         }
         transferStarted(dataSpec)
         return C.LENGTH_UNSET.toLong()
+    }
+
+    private fun checkGap(s: TimeshiftRecorder.Segment): TimeshiftRecorder.Segment {
+        if (s.gap && s.seq != startSeq) throw TimeshiftGapException(s.seq)
+        return s
     }
 
     override fun read(buffer: ByteArray, off: Int, length: Int): Int {
@@ -91,18 +99,21 @@ class TimeshiftDataSource private constructor(
         }
     }
 
-    /** The current piece; if it was already removed (paused too long), the oldest piece that is left. */
+    /**
+     * The current piece; if it was already removed (paused too long), the oldest piece that is left.
+     * Reaching a piece after the stream dropped out ends this playback with [TimeshiftGapException].
+     */
     private fun waitForSegment(rec: TimeshiftRecorder): TimeshiftRecorder.Segment {
         val deadline = System.currentTimeMillis() + STALL_MS
         while (true) {
             if (closed) throw InterruptedIOException("Closed")
-            rec.segment(seq)?.let { return it }
+            rec.segment(seq)?.let { return checkGap(it) }
             val oldest = rec.oldest()
             if (oldest != null && oldest.seq > seq) {
                 closeFile()
                 seq = oldest.seq
                 offset = 0
-                return oldest
+                return checkGap(oldest)
             }
             rec.error?.let { throw IOException("Recording stopped", it) }
             if (rec.stopped) throw IOException("Recording stopped")
@@ -161,3 +172,9 @@ class TimeshiftDataSource private constructor(
         const val STALL_MS = 15_000L
     }
 }
+
+/**
+ * The stream dropped out and came back: its clock may have jumped, so playback continues by starting afresh at
+ * piece [seq] ([LiveTimeshift.handleError]) instead of reading on across the gap.
+ */
+class TimeshiftGapException(val seq: Int) : IOException("Stream came back after a dropout")

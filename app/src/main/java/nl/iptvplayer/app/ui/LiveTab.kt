@@ -249,6 +249,8 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The stream dropped out and came back: the recording plays on from there.
+                if (timeshift?.handleError(player, error) == true) return
                 val ch = currentPlaying ?: return
                 when (val action = recovery.onError(ch.key, vm.liveUrl(ch.id, alternative = true), live = true, error.errorCode)) {
                     // If the chosen format doesn't work, try the other one (ts <-> m3u8).

@@ -233,6 +233,8 @@ class PlayerActivity : ComponentActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The stream dropped out and came back: the recording plays on from there.
+                if (timeshift?.handleError(exo, error) == true) return
                 val item = queue.items.getOrNull(exo.currentMediaItemIndex) ?: return
                 when (val action = recovery.onError(item.key, item.fallbackUrl, queue.isLive, error.errorCode)) {
                     is StreamRecovery.Action.UseFallback -> {
