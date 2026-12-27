@@ -5,7 +5,6 @@ import nl.iptvplayer.app.i18n.appLocale
 import nl.iptvplayer.app.i18n.I18n
 import nl.iptvplayer.app.i18n.AppLanguage
 import androidx.annotation.OptIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -182,14 +181,11 @@ private fun PanelOption(text: String, selected: Boolean, onClick: () -> Unit, mo
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
         ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(10.dp)),
-        ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp)) {
-                if (selected) Icon(Icons.Filled.Check, null, Modifier.size(20.dp), tint = Palette.accent)
+                if (selected) Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
             }
             Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         }

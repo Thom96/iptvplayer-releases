@@ -6,7 +6,6 @@ import nl.iptvplayer.app.i18n.S
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,9 +69,6 @@ internal fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Un
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
         ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape),
-        ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
     ) {
         Icon(icon, label, Modifier.align(Alignment.Center).size(if (small) 24.dp else 30.dp))
@@ -96,9 +92,6 @@ internal fun PlayPauseButton(isPlaying: Boolean, onClick: () -> Unit, modifier: 
             contentColor = Palette.text,
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
     ) {
@@ -197,9 +190,6 @@ internal fun Pill(text: String, onClick: () -> Unit, checked: Boolean = false) {
             contentColor = Palette.text,
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(50)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
     ) {

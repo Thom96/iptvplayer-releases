@@ -3,7 +3,6 @@ package nl.iptvplayer.app.player
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import nl.iptvplayer.app.i18n.S
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -147,9 +146,6 @@ private fun IntroButton(icon: ImageVector, text: String, onClick: () -> Unit, mo
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
         ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(50)),
-        ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -206,20 +202,20 @@ internal fun NextEpisodePrompt(
                 focusedContainerColor = Palette.text,
                 focusedContentColor = Palette.background,
             ),
-            border = ClickableSurfaceDefaults.border(
-                focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(12.dp)),
-            ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
         ) {
             Box {
                 // Fills up with gold during the countdown: that way you see when it starts by itself.
                 if (auto) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .fillMaxWidth(elapsed.toFloat() / countdownMs)
-                            .background(Palette.accent.copy(alpha = 0.45f)),
-                    )
+                    // matchParentSize ignores a width fraction, so the fill sits in its own full-size box.
+                    Box(Modifier.matchParentSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth((elapsed.toFloat() / countdownMs).coerceIn(0f, 1f))
+                                .background(Palette.accent),
+                        )
+                    }
                 }
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.PlayArrow, null, Modifier.size(30.dp))
@@ -255,10 +251,6 @@ internal fun SkipButton(text: String, pressedByOk: Boolean, onClick: () -> Unit,
             contentColor = if (pressedByOk) Palette.background else Palette.text,
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = if (pressedByOk) androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = shape) else androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {

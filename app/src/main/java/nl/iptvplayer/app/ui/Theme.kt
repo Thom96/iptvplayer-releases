@@ -55,7 +55,7 @@ object Palette {
     val scrim = Color(0xE60C1018) // gradient under text over the picture
     val scrimLight = Color(0x990C1018) // behind a side panel
     val badge = Color(0xCC0C1018) // small label on a poster or in the seek bar
-    val glass = Color(0x33F4F1EA) // button over the picture without focus
+    val glass = Color(0x990C1018) // button over the picture without focus (dark, readable on bright scenes)
     val track = Color(0x40F4F1EA) // background of a seek bar
     val trackBuffered = Color(0x66F4F1EA) // already loaded part
 }
