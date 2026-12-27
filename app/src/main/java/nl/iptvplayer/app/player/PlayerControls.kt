@@ -231,7 +231,7 @@ fun PlayerControls(
     BackHandler(enabled = !visible && !introVisible) { onExit() }
     BackHandler(enabled = introVisible && panel == Panel.NONE) { onExit() }
     // Live and rewound: Back first returns to live.
-    BackHandler(enabled = !visible && !introVisible && panel == Panel.NONE && shift?.isLive == false) {
+    BackHandler(enabled = !visible && !introVisible && panel == Panel.NONE && shift?.shiftedByUser == true) {
         timeshift?.goLive(player)
     }
 

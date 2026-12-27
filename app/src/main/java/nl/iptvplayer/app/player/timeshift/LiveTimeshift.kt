@@ -3,6 +3,7 @@ package nl.iptvplayer.app.player.timeshift
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import okhttp3.OkHttpClient
@@ -27,10 +28,19 @@ class LiveTimeshift(
     private val userAgent: String,
     private val maxDurationMs: Long,
 ) {
-    /** What the controls show: how far behind live, and where in the recorded window playback is. */
-    data class State(val behindMs: Long, val windowMs: Long, val positionMs: Long) {
+    /**
+     * What the controls show: how far behind live, and where in the recorded window playback is.
+     * [byUser]: the viewer paused or rewound; behind live for any other reason (the stream stalled) is
+     * caught up by itself, see [keepUpWithLive].
+     */
+    data class State(val behindMs: Long, val windowMs: Long, val positionMs: Long, val byUser: Boolean = false) {
         val isLive: Boolean get() = behindMs < LIVE_MARGIN_MS
+        /** Behind live because the viewer chose so: worth showing how far. */
+        val shiftedByUser: Boolean get() = byUser && !isLive
     }
+
+    /** What [keepUpWithLive] does next. */
+    internal enum class CatchUp { NONE, SPEED_UP, NORMAL_SPEED, JUMP_TO_LIVE }
 
     private val root = File(context.cacheDir, "timeshift")
     @Volatile private var recorder: TimeshiftRecorder? = null
@@ -38,6 +48,10 @@ class LiveTimeshift(
     @Volatile private var originMs = 0L
     @Volatile private var originSeq = 0
     private var nonce = 0
+    /** The viewer paused or rewound since the channel started or last went back to live. */
+    @Volatile private var userShifted = false
+    /** Playback runs slightly faster to catch up with live; only then is the speed ours to reset. */
+    private var catchingUp = false
 
     init {
         // Leftovers from a previous session (app closed by the system); active recordings change every few seconds.
@@ -64,6 +78,7 @@ class LiveTimeshift(
             recorder = rec
         }
         if (!fromStart) return rec to originSeq
+        if (uri.authority == LIVE) userShifted = false
         val requested = uri.getQueryParameter("s")?.toIntOrNull()
         val segment = if (uri.authority == SEGMENT && requested != null) rec.segment(requested) ?: rec.oldest() else rec.newest()
         originSeq = segment?.seq ?: 0
@@ -77,7 +92,37 @@ class LiveTimeshift(
         val oldest = rec.oldest()?.startMs ?: return null
         val edge = rec.liveEdgeMs()
         val position = (originMs + player.currentPosition).coerceIn(oldest, edge)
-        return State(behindMs = edge - position, windowMs = edge - oldest, positionMs = position - oldest)
+        return State(behindMs = edge - position, windowMs = edge - oldest, positionMs = position - oldest, byUser = userShifted)
+    }
+
+    /**
+     * Keeps live live. When the stream stalls the recording goes on, so playback falls behind without the viewer
+     * asking for it. Then playback runs [CATCH_UP_SPEED] times as fast (pitch kept, so voices sound normal) until
+     * it is close to live again, and far behind it jumps straight to live. Pausing or rewinding turns this off
+     * until the viewer goes back to live or switches channel. Call it regularly on the main thread.
+     */
+    fun keepUpWithLive(player: Player) {
+        val s = state(player)
+        if (s == null) {
+            if (catchingUp) setSpeed(player, normal = true)
+            return
+        }
+        if (!player.playWhenReady) userShifted = true
+        val ready = player.playbackState == Player.STATE_READY
+        when (decide(s.behindMs, userShifted, catchingUp, ready)) {
+            CatchUp.SPEED_UP -> setSpeed(player, normal = false)
+            CatchUp.NORMAL_SPEED -> setSpeed(player, normal = true)
+            CatchUp.JUMP_TO_LIVE -> {
+                if (catchingUp) setSpeed(player, normal = true)
+                goLive(player)
+            }
+            CatchUp.NONE -> Unit
+        }
+    }
+
+    private fun setSpeed(player: Player, normal: Boolean) {
+        catchingUp = !normal
+        player.setPlaybackParameters(if (normal) PlaybackParameters.DEFAULT else PlaybackParameters(CATCH_UP_SPEED))
     }
 
     /** Rewinds (negative) or forwards; forwarding up to live goes back to live. */
@@ -88,12 +133,14 @@ class LiveTimeshift(
             if (state(player)?.isLive == false) goLive(player)
             return
         }
+        userShifted = true
         val segment = rec.segmentAt(target) ?: return
         replace(player, segmentUri(rec.url, segment.seq))
     }
 
     fun goLive(player: Player) {
         val rec = recording(player) ?: return
+        userShifted = false
         replace(player, liveUri(rec.url))
     }
 
@@ -138,6 +185,22 @@ class LiveTimeshift(
         /** Closer to live than this counts as live (the start of a channel is always a few seconds behind). */
         const val LIVE_MARGIN_MS = 12_000L
         const val STEP_MS = 10_000L
+        /** Further behind than this without the viewer asking: catch up. */
+        internal const val CATCH_UP_FROM_MS = 15_000L
+        /** Catching up stops this close to live (a channel starts a few seconds behind anyway). */
+        internal const val CATCH_UP_TO_MS = 7_000L
+        /** Further behind than this: jump to live instead of catching up for minutes. */
+        internal const val JUMP_FROM_MS = 60_000L
+        internal const val CATCH_UP_SPEED = 1.1f
+
+        /** What to do, [behindMs] behind live; [ready]: playing, not buffering. */
+        internal fun decide(behindMs: Long, byUser: Boolean, catchingUp: Boolean, ready: Boolean): CatchUp = when {
+            byUser -> if (catchingUp) CatchUp.NORMAL_SPEED else CatchUp.NONE
+            behindMs > JUMP_FROM_MS -> CatchUp.JUMP_TO_LIVE
+            catchingUp -> if (behindMs < CATCH_UP_TO_MS) CatchUp.NORMAL_SPEED else CatchUp.NONE
+            ready && behindMs > CATCH_UP_FROM_MS -> CatchUp.SPEED_UP
+            else -> CatchUp.NONE
+        }
 
         fun isTimeshiftUri(uri: Uri?) = uri?.scheme == SCHEME
     }

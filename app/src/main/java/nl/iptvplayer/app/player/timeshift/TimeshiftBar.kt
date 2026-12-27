@@ -28,7 +28,10 @@ import nl.iptvplayer.app.i18n.S
 import nl.iptvplayer.app.ui.Palette
 import nl.iptvplayer.app.ui.formatTime
 
-/** State of [timeshift] for [player], measured twice a second; null when the channel isn't recorded. */
+/**
+ * State of [timeshift] for [player], measured twice a second; null when the channel isn't recorded.
+ * Also keeps playback up with live when it fell behind by itself ([LiveTimeshift.keepUpWithLive]).
+ */
 @UnstableApi
 @Composable
 fun rememberTimeshiftState(timeshift: LiveTimeshift?, player: Player): State<LiveTimeshift.State?> {
@@ -36,6 +39,7 @@ fun rememberTimeshiftState(timeshift: LiveTimeshift?, player: Player): State<Liv
     LaunchedEffect(timeshift, player) {
         if (timeshift == null) return@LaunchedEffect
         while (true) {
+            timeshift.keepUpWithLive(player)
             state.value = timeshift.state(player)
             delay(500)
         }
