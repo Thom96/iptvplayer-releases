@@ -353,7 +353,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         if (idx >= 0) scope.launch { channelListState.scrollToItem(idx) }
     }
     // Rewound: Back first returns to live (registered later, so it goes first).
-    BackHandler(enabled = fullscreen && shift?.isLive == false) {
+    BackHandler(enabled = fullscreen && shift?.shiftedByUser == true) {
         timeshift?.goLive(player)
         player.play()
         paused = false
@@ -742,8 +742,9 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                 playingKey == null && guideMode && !fullscreen -> CenterNote(S.previewHint)
             }
             val liveShift = shift
-            // While paused or rewound the bar stays, so you can see how far behind live you are.
-            val keepInfo = liveShift != null && (paused || !liveShift.isLive)
+            // While paused or rewound the bar stays, so you can see how far behind live you are. Behind because
+            // the stream stalled is caught up by itself and needs no bar.
+            val keepInfo = liveShift != null && (paused || liveShift.shiftedByUser)
             if (fullscreen && (infoVisible || keepInfo) && playing != null) {
                 FullscreenInfo(
                     playing, vm.epg[playing.id].orEmpty(), now, channels.indexOfFirst { it.key == playing.key },
