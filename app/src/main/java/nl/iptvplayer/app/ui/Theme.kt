@@ -31,8 +31,8 @@ object Palette {
     val rail = Color(0xFF0C1018)
     val background = Color(0xFF121722)
     val backgroundTop = Color(0xFF161C29)
-    val surface = Color(0xFF1C2433)
-    val surfaceFocused = Color(0xFF283245)
+    val surface = Color(0xFF212A3B) // cards and fields: a clear step above the ground, also on dim screens
+    val surfaceFocused = Color(0xFF2C3649)
     val outline = Color(0x1FF4F1EA)
 
     // Text (contrast on background).
@@ -47,8 +47,9 @@ object Palette {
     val gold = accent
     val live = Color(0xFFC8392B) // only as a surface (white on it 5.1:1), never as a text colour
     val comb = Color(0xFFE04A3A) // the comb in the logo
-    val online = Color(0xFF8FD1A6) // watched / connected
-    val favorite = Color(0xFFF08C7A)
+    val online = Color(0xFF8FD1A6) // only as a small status dot (connected)
+    val favorite = Color(0xFFF4F1EA) // warm white heart: red stays for LIVE and the comb
+    val error = Color(0xFFF08C7A) // short error messages, e.g. a wrong PIN
 
     // Over video and images: the ground colour instead of black, warm white text on top.
     val video = Color(0xFF000000) // behind the picture itself (black bars stay black)

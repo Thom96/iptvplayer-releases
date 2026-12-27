@@ -16,12 +16,15 @@ ground instead of black, with the rooster kept as the brand's only ornament.
 |---|---|---|
 | Ground | `#121722` | Every screen; artwork fades into it |
 | Rail | `#0C1018` | Expanded side menu |
-| Surface / focused surface | `#1C2433` / `#283245` | Cards, fields, active chip |
+| Surface / focused surface | `#212A3B` / `#2C3649` | Cards, fields, active chip |
 | Text / soft / muted | `#F4F1EA` / `#D8D5CE` / `#A9B0BD` | All at least 8:1 on the ground |
 | Focus | `#F4F1EA` | 3 dp ring on cards and fields; filled surface on buttons, chips and menu items |
-| Gold | `#E8C48A` | Progress, stars, the beak in the logo |
+| Gold | `#E8C48A` | Progress, watched episodes, stars, the beak in the logo |
 | Live | `#C8392B` | Only the LIVE label, as a surface |
 | Comb | `#E04A3A` | Only the comb in the logo |
+| Favorite | `#F4F1EA` | The heart is warm white, so red keeps meaning LIVE |
+| Online | `#8FD1A6` | Only the small status dot for a connected account |
+| Error | `#F08C7A` | Short error messages, such as a wrong PIN |
 
 ## Type
 

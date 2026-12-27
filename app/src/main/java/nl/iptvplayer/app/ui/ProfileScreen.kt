@@ -504,7 +504,7 @@ fun PinDialog(
             Text(
                 error ?: "",
                 style = MaterialTheme.typography.bodySmall,
-                color = Palette.favorite,
+                color = Palette.error,
                 modifier = Modifier.padding(top = 10.dp).height(20.dp),
             )
             NumberPad(onDigit = ::type, onDelete = { entered = entered.dropLast(1) })
@@ -574,7 +574,7 @@ private fun ForgotPin(password: String, onPassword: (String) -> Unit, error: Str
         onImeAction = onNext,
         modifier = Modifier.fillMaxWidth().focusRequester(field),
     )
-    Text(error ?: "", style = MaterialTheme.typography.bodySmall, color = Palette.favorite, modifier = Modifier.padding(top = 8.dp).height(20.dp))
+    Text(error ?: "", style = MaterialTheme.typography.bodySmall, color = Palette.error, modifier = Modifier.padding(top = 8.dp).height(20.dp))
     ActionButton(S.next, null, primary = true, onClick = onNext)
 }
 
