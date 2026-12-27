@@ -30,7 +30,7 @@ class Updater(private val context: Context, private val http: OkHttpClient) {
     suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
         val json = http.newCall(Request.Builder().url(VERSION_URL).build()).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException(S.updateServerError(resp.code))
-            JSONObject(resp.body?.string().orEmpty().trimStart('﻿'))
+            JSONObject(resp.body?.string().orEmpty().trimStart('\uFEFF'))
         }
         val info = UpdateInfo(
             versionCode = json.getInt("versionCode"),

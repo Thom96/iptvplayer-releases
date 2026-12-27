@@ -1,0 +1,17 @@
+# Code to compile ahead of time when Gallo is installed (ProfileInstaller does this for an app installed outside
+# the Play Store, which gets no cloud profiles). Gallo's own code and the UI libraries it uses on every screen:
+# faster start and smoother scrolling on slow TV boxes. Libraries add their own profiles on top of these rules.
+HSPLnl/iptvplayer/app/**->**(**)**
+Lnl/iptvplayer/app/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+Landroidx/compose/runtime/**;
+HSPLandroidx/compose/ui/**->**(**)**
+Landroidx/compose/ui/**;
+HSPLandroidx/compose/foundation/**->**(**)**
+Landroidx/compose/foundation/**;
+HSPLandroidx/compose/animation/**->**(**)**
+Landroidx/compose/animation/**;
+HSPLandroidx/tv/material3/**->**(**)**
+Landroidx/tv/material3/**;
+HSPLcoil/**->**(**)**
+Lcoil/**;

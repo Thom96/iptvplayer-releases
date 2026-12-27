@@ -72,7 +72,7 @@ class FrameRateMatcher(private val activity: Activity) : VideoFrameMetadataListe
     }
 
     private fun apply() {
-        if (!active || fps <= 0f || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        if (!active || fps <= 0f) return
         val display = display() ?: return
         val current = display.mode
         val best = bestMode(fps, current, display.supportedModes.toList()) ?: return
