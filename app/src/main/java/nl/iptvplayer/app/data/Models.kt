@@ -73,6 +73,33 @@ class Library(
     val newestMovies: List<MediaItem> by lazy { movies.sortedByDescending { it.added }.take(40) }
     val newestSeries: List<MediaItem> by lazy { series.sortedByDescending { it.added }.take(40) }
 
+    /** Category names per kind, to find a title's language label. */
+    private val categoryNames: Map<String, String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildMap {
+            movieCategories.forEach { put("${Kind.MOVIE}:${it.id}", it.name) }
+            seriesCategories.forEach { put("${Kind.SERIES}:${it.id}", it.name) }
+        }
+    }
+
+    /** Films and series on offer more than once (one per language), by [Versions.key]. Built on first use. */
+    private val versionIndex: Map<String, List<MediaItem>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val all = HashMap<String, MutableList<MediaItem>>()
+        for (list in listOf(movies, series)) for (item in list) {
+            val key = Versions.key(item) ?: continue
+            all.getOrPut(key) { ArrayList(1) } += item
+        }
+        // A title in several categories can be the same stream listed twice: count it once.
+        all.mapValues { (_, v) -> v.distinctBy { it.key } }.filterValues { it.size > 1 }
+    }
+
+    /** The versions of [item], itself included; just [item] when there is only one. Slow the first time. */
+    fun versionsOf(item: MediaItem): List<MediaItem> =
+        Versions.key(item)?.let(versionIndex::get) ?: listOf(item)
+
+    /** Language label of a film or series ("NL", "FR"), or null when its name and category don't say. */
+    fun versionLabel(item: MediaItem): String? =
+        Versions.label(item.name, item.categoryId?.let { categoryNames["${item.kind}:$it"] })
+
     /** Language labels with their number of titles, for the language filter. Most common first. */
     val languageCounts: List<Pair<String, Int>> by lazy {
         val counts = HashMap<String, Int>()

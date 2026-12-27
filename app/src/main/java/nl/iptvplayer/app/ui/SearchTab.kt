@@ -1,5 +1,7 @@
 package nl.iptvplayer.app.ui
 
+import nl.iptvplayer.app.i18n.I18n
+import nl.iptvplayer.app.data.Versions
 import nl.iptvplayer.app.i18n.S
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +58,12 @@ fun SearchTab(vm: AppViewModel, library: Library) {
         // After returning, show results right away; while typing, wait a moment.
         if (!first) delay(250)
         first = false
-        results = withContext(Dispatchers.Default) { SearchEngine.search(library, query) }
+        results = withContext(Dispatchers.Default) {
+            // One card per film or series: its versions in other languages are picked on the detail screen.
+            val r = SearchEngine.search(library, query)
+            val preferred = Versions.labelsFor(I18n.language.code)
+            SearchResults(r.query, Versions.collapse(r.movies, library, preferred), Versions.collapse(r.series, library, preferred), r.live)
+        }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp)) {
@@ -84,8 +91,8 @@ fun SearchTab(vm: AppViewModel, library: Library) {
             r == null -> item(key = "busy") { Hint(S.searching) }
             r.isEmpty -> item(key = "none") { Hint(S.nothingFoundFor(r.query)) }
             else -> {
-                section("${S.tabMovies} ${count(r.movies)}", r.movies, { it.key }) { _, m -> Poster(vm, m, favorites, watched, restorer, context) }
-                section("${S.tabSeries} ${count(r.series)}", r.series, { it.key }) { _, s -> Poster(vm, s, favorites, watched, restorer, context) }
+                section("${S.tabMovies} ${count(r.movies)}", r.movies, { it.key }) { _, m -> Poster(vm, library, m, favorites, watched, restorer, context) }
+                section("${S.tabSeries} ${count(r.series)}", r.series, { it.key }) { _, s -> Poster(vm, library, s, favorites, watched, restorer, context) }
                 section("${S.channels} ${count(r.live)}", r.live, { it.key }) { i, ch ->
                     ChannelCard(
                         ch,
@@ -105,6 +112,7 @@ private fun count(list: List<MediaItem>) = if (list.size >= 150) "(150+)" else "
 @Composable
 private fun Poster(
     vm: AppViewModel,
+    library: Library,
     item: MediaItem,
     favorites: Set<String>,
     watched: Set<String>,
@@ -118,6 +126,7 @@ private fun Poster(
         isWatched = item.key in watched,
         onLongClick = { vm.storage.toggleFavorite(item.key) },
         modifier = Modifier.restoreFocus(restorer, item.key),
+        versions = versionsText(library, item),
     )
 }
 
@@ -129,4 +138,11 @@ private fun Hint(text: String) {
         color = Palette.textMuted,
         modifier = Modifier.padding(horizontal = 48.dp, vertical = 24.dp),
     )
+}
+
+/** "4 languages" (or "3 versions" when one of them has no language label); null when there is nothing to choose. */
+internal fun versionsText(library: Library, item: MediaItem): String? {
+    val choices = Versions.choices(library, item, emptySet())
+    if (choices.isEmpty()) return null
+    return if (choices.all { it.second != null }) S.languagesCount(choices.size) else S.versionsCount(choices.size)
 }

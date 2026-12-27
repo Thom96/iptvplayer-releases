@@ -42,6 +42,9 @@ object De : Strings() {
     override fun hoursMinutes(h: Int, m: Int) = "$h Std. $m Min."
     override fun minutes(m: Int) = "$m Min."
     override fun seasons(n: Int) = if (n == 1) "1 Staffel" else "$n Staffeln"
+    override fun languagesCount(n: Int) = "$n Sprachen"
+    override fun versionsCount(n: Int) = "$n Versionen"
+    override val versionOther = "Andere"
     override fun episodes(n: Int) = if (n == 1) "1 Folge" else "$n Folgen"
     override fun libraryCounts(movies: String, series: String, channels: String) =
         "$movies Filme · $series Serien · $channels Sender"

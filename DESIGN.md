@@ -45,6 +45,9 @@ banner (`drawable-nodpi/banner.png`) is the wordmark on the ground.
 - **Side rail**: icons only on the ground; on focus it widens over the content as a dark panel with labels.
 - **Cards**: 12 dp corners, focus = warm white ring and 5% scale. Progress as an inset rounded bar over a shade.
 - **Buttons**: pills; primary warm white, secondary light surface; focus = warm white and 8% larger.
+- **Versions**: a film or series on offer in several languages is one card in search, with "4 languages" top
+  left on the poster; its detail screen has a chip per language after the buttons ("NL", "EN", "FR"), the app's
+  language first. Several copies in one language count as one choice (`data/Versions.kt`).
 - **Live TV**: the channel that is on fills the tab; the channel list lies on the left over a shade, with
   what's on now and the time bar per channel, and the channel with its programme in the bottom right corner.
   Left opens the categories in two columns: Favourites, Recent, All and countries first, then the

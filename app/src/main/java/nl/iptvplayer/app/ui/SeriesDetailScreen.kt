@@ -168,6 +168,7 @@ fun SeriesDetailScreen(vm: AppViewModel, item: MediaItem) {
                 onClick = { vm.storage.toggleFavorite(item.key) },
                 modifier = Modifier.onFocusChanged { if (it.isFocused) focusedEpisode = null },
             )
+            VersionPicker(vm, item)
         }
 
         if (seasons.size > 1) {

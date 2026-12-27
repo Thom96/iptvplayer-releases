@@ -141,5 +141,8 @@ class DesignShotsTest {
         shot("08-movies")
         press(Key.Enter)
         shot("09-movie-detail")
+        // A film on offer in three languages: a chip per language next to the buttons.
+        rule.runOnUiThread { vm.nav.add(nl.iptvplayer.app.Screen.Movie(vm.library!!.byKey.getValue(MediaItem.keyOf(Kind.MOVIE, 100)))) }
+        shot("10-movie-versions")
     }
 }

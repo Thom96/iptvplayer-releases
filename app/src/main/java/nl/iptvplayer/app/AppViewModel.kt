@@ -583,6 +583,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Shows another version (language) of the film or series on screen in place of this one. */
+    fun switchVersion(item: MediaItem) {
+        val screen = when (item.kind) {
+            Kind.MOVIE -> Screen.Movie(item)
+            Kind.SERIES -> Screen.Series(item)
+            else -> return
+        }
+        if (nav.isNotEmpty()) nav[nav.lastIndex] = screen
+    }
+
     fun back(): Screen? = if (nav.size > 1) nav.removeAt(nav.lastIndex) else null
 
     // ---------- Playback ----------

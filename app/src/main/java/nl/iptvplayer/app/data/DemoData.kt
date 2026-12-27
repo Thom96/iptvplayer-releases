@@ -16,6 +16,8 @@ internal object DemoData {
         "EN - The Dark Knight (2008)", "EN - Pulp Fiction (1994)", "EN - Parasite (2019)", "NL - Zwartboek (2006)",
         "EN - Top Gun: Maverick (2022)", "EN - Gladiator (2000)", "EN - Avatar (2009)", "NL - De Club van Sinterklaas (2004)",
         "EN - The Godfather (1972)", "EN - Jurassic Park (1993)", "EN - Toy Story (1995)", "EN - Frozen (2013)",
+        // The same film in other languages: one card in search, a language choice on its detail screen.
+        "EN - The Matrix (1999)", "FR - The Matrix (1999)",
     )
     private val seriesTitles = listOf(
         "Breaking Bad", "NL - Undercover", "The Office", "NL - Flikken Maastricht", "Stranger Things",
