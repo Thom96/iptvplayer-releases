@@ -256,7 +256,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
-                Log.i("IPTV", "Eerste beeld na ${SystemClock.elapsedRealtime() - startedAt} ms (${vm.liveFormat})")
+                Log.i("IPTV", "First frame after ${SystemClock.elapsedRealtime() - startedAt} ms (${vm.liveFormat})")
             }
 
             override fun onPlaybackStateChanged(state: Int) {

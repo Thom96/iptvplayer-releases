@@ -1,5 +1,7 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.IntOffset
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -154,7 +156,7 @@ internal fun LiveGuide(
             now = System.currentTimeMillis()
         }
     }
-    var selRow by rememberSaveable { mutableStateOf(0) }
+    var selRow by rememberSaveable { mutableIntStateOf(0) }
     var focusTime by rememberSaveable { mutableLongStateOf(now) }
     var windowStart by rememberSaveable { mutableLongStateOf(defaultWindowStart(now)) }
     var gridFocused by remember { mutableStateOf(false) }
@@ -299,7 +301,7 @@ internal fun LiveGuide(
                                 hhmm(t),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Palette.textMuted,
-                                modifier = Modifier.offset(x = Dp((t - windowStart) * dpPerMs) + 4.dp),
+                                modifier = Modifier.offset { IntOffset((Dp((t - windowStart) * dpPerMs) + 4.dp).roundToPx(), 0) },
                             )
                         }
                     }
@@ -336,7 +338,7 @@ internal fun LiveGuide(
             if (now in windowStart until windowEnd) {
                 Box(
                     Modifier
-                        .offset(x = ChannelColumn + 8.dp + Dp((now - windowStart) * dpPerMs))
+                        .offset { IntOffset((ChannelColumn + 8.dp + Dp((now - windowStart) * dpPerMs)).roundToPx(), 0) }
                         .width(2.dp)
                         .fillMaxHeight()
                         .background(Palette.live),

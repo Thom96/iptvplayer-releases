@@ -125,7 +125,8 @@ fun BrowseTab(vm: AppViewModel, library: Library, kind: Kind, initialCategory: S
         gridFocus.lastKey = saved?.focusedKey
         gridState.scrollToItem(saved?.index ?: 0, saved?.offset ?: 0)
     }
-    remember(gridFocus) { gridFocus.lastKey = positions[positionKey()]?.focusedKey }
+    // Once per grid: start the focus memory at the saved title (during composition, before the grid asks for it).
+    remember(gridFocus) { gridFocus.apply { lastKey = positions[positionKey()]?.focusedKey } }
     DisposableEffect(Unit) { onDispose { savePosition() } }
 
     // Back from a detail screen: show the previous list right away, so scroll position and focus come back.

@@ -47,6 +47,7 @@ fun unsupportedAudioName(tracks: Tracks): String? {
 }
 
 /** Readable name of a sound format, for the notice. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun audioFormatName(mime: String?, codecs: String? = null): String = when (mime) {
     MimeTypes.AUDIO_AC3 -> "Dolby Digital"
     MimeTypes.AUDIO_E_AC3 -> "Dolby Digital Plus"
