@@ -9,6 +9,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -30,8 +34,8 @@ import kotlinx.coroutines.flow.first
 import nl.iptvplayer.app.R
 
 /**
- * Loading indicator with the Gallo mark (the o as a rooster's head) above a thin bar that follows [progress]
- * (0..1). Once everything is in, the bar fills up and the rooster gives one short nod.
+ * Loading indicator with the Gallo wordmark, whose o is a rooster's head, above a thin bar that follows [progress]
+ * (0..1). Once everything is in, the bar fills up and the o (the rooster) gives one short nod.
  *
  * With [quick] (fast start from the saved lists) there is no bar, only the nod. [onFinished] fires once as soon
  * as loading is done ([finished]) and the nod is over; then the loading screen may go away.
@@ -66,18 +70,23 @@ fun LoadingRooster(
     }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
-        Image(
-            painterResource(R.drawable.gallo_mark),
-            contentDescription = null,
-            modifier = Modifier
-                .size(72.dp)
-                .graphicsLayer {
-                    // A nod: tip forward around the bottom of the head.
-                    rotationZ = 14f * nod.value
-                    translationY = 4.dp.toPx() * nod.value
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.9f)
-                },
-        )
+        // The whole word "Gallo"; only the o (the rooster's head) nods.
+        Box(Modifier.width(WORDMARK_WIDTH.dp).aspectRatio(WORDMARK_ASPECT)) {
+            Image(painterResource(R.drawable.gallo_letters), contentDescription = "Gallo", modifier = Modifier.fillMaxSize())
+            Image(
+                painterResource(R.drawable.gallo_mark),
+                contentDescription = null,
+                modifier = Modifier
+                    .offset(x = (WORDMARK_WIDTH * MARK_LEFT).dp, y = (WORDMARK_WIDTH / WORDMARK_ASPECT * MARK_TOP).dp)
+                    .size((WORDMARK_WIDTH * MARK_SIZE).dp)
+                    .graphicsLayer {
+                        // A nod: tip forward around the bottom of the head.
+                        rotationZ = 14f * nod.value
+                        translationY = 4.dp.toPx() * nod.value
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.9f)
+                    },
+            )
+        }
         if (!quick) {
             Canvas(Modifier.width(BAR_WIDTH.dp).height(4.dp)) {
                 val r = CornerRadius(size.height / 2)
@@ -89,6 +98,7 @@ fun LoadingRooster(
 }
 
 private const val BAR_WIDTH = 280
+private const val WORDMARK_WIDTH = 220f
 private const val BAR_STEP_MS = 400
 private const val BAR_FINISH_MS = 700
 private const val NOD_MS = 600

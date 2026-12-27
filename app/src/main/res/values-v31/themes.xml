@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ shows a system splash with the app icon before the app draws. Gallo's own loading screen shows the
+  whole wordmark right after, so the system splash is only the evening background: no icon flashing by first.
+-->
+<resources>
+    <style name="Theme.IPTVPlayer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowSplashScreenBackground">@color/background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>
