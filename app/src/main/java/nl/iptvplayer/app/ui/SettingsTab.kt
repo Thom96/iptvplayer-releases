@@ -149,6 +149,17 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
         }
 
         item {
+            val matchFrameRate by vm.storage.matchFrameRate.collectAsState()
+            Heading(S.frameRate)
+            Text(S.frameRateHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipButton(text = S.frameRateMatch, selected = matchFrameRate, onClick = { vm.storage.setMatchFrameRate(true) })
+                ChipButton(text = S.frameRateFixed, selected = !matchFrameRate, onClick = { vm.storage.setMatchFrameRate(false) })
+            }
+        }
+
+        item {
             Heading(S.updates)
             UpdateSection(vm)
         }

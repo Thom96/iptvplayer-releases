@@ -174,6 +174,8 @@ class PlayerActivity : ComponentActivity() {
         currentItem()?.takeIf { it.kind == Kind.EPISODE }?.seriesId?.let { app.storage.saveLearnedIntro(it, start, end) }
     }
 
+    private var frameRate: FrameRateMatcher? = null
+
     /** Media item for which the "can't play this sound" notice was already shown. */
     private var audioNoticeFor: String? = null
 
@@ -194,6 +196,10 @@ class PlayerActivity : ComponentActivity() {
             .setPreferredTextLanguage(I18n.language.takeIf { it != AppLanguage.EN }?.code)
             .build()
         playerView.player = exo
+        // TV refresh rate to the video's frame rate (Settings).
+        if (app.storage.matchFrameRate.value) {
+            frameRate = FrameRateMatcher(this).also(exo::setVideoFrameMetadataListener)
+        }
 
         exo.setMediaItems(queue.items.map { toMediaItem(it, it.url) }, resumeIndex, resumePosition)
         exo.repeatMode = if (queue.isLive) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
@@ -215,6 +221,7 @@ class PlayerActivity : ComponentActivity() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 introLearner.reset()
+                frameRate?.reset()
                 // Only reset the attempts; which channels already got the other format is kept
                 // (a replaced item also causes a transition, and must not fall back again then).
                 recovery.onPlaying()
@@ -233,6 +240,8 @@ class PlayerActivity : ComponentActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The stream dropped out and came back: the recording plays on from there.
+                if (timeshift?.handleError(exo, error) == true) return
                 val item = queue.items.getOrNull(exo.currentMediaItemIndex) ?: return
                 when (val action = recovery.onError(item.key, item.fallbackUrl, queue.isLive, error.errorCode)) {
                     is StreamRecovery.Action.UseFallback -> {
@@ -271,6 +280,11 @@ class PlayerActivity : ComponentActivity() {
     private fun releasePlayer() {
         handler.removeCallbacks(saveTicker)
         val exo = player ?: return
+        frameRate?.let {
+            exo.clearVideoFrameMetadataListener(it)
+            it.restore()
+        }
+        frameRate = null
         saveProgress()
         // Only update when leaving: otherwise "Recently watched" shifts while zapping.
         currentItem()?.takeIf { it.kind == Kind.LIVE }?.let { app.storage.addRecentLive(it.key) }

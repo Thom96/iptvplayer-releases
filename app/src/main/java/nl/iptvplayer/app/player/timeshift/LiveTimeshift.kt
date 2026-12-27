@@ -138,6 +138,21 @@ class LiveTimeshift(
         replace(player, segmentUri(rec.url, segment.seq))
     }
 
+    /**
+     * Handles a playback error caused by the stream dropping out and coming back: plays on from the first piece
+     * after the gap, keeping the recording and whether the viewer was behind live. True when handled; other
+     * errors are left to the caller.
+     */
+    fun handleError(player: Player, error: Throwable): Boolean {
+        var cause: Throwable? = error
+        while (cause != null && cause !is TimeshiftGapException) cause = cause.cause
+        val gap = cause as? TimeshiftGapException ?: return false
+        val rec = recording(player) ?: return false
+        replace(player, segmentUri(rec.url, gap.seq))
+        player.play()
+        return true
+    }
+
     fun goLive(player: Player) {
         val rec = recording(player) ?: return
         userShifted = false

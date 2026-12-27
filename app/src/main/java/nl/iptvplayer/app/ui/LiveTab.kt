@@ -99,6 +99,7 @@ import nl.iptvplayer.app.data.MediaItem
 import nl.iptvplayer.app.data.TextMatch
 import nl.iptvplayer.app.player.PlaybackSession
 import nl.iptvplayer.app.player.StreamRecovery
+import nl.iptvplayer.app.player.FrameRateMatcher
 import nl.iptvplayer.app.player.fastStartLoadControl
 import nl.iptvplayer.app.player.timeshift.LiveTimeshift
 import nl.iptvplayer.app.player.timeshift.TimeshiftBar
@@ -216,6 +217,19 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             .setLoadControl(fastStartLoadControl())
             .build()
     }
+    // TV refresh rate to the channel's frame rate (Settings), only in full screen: switching blanks the screen.
+    val matchFrameRate by vm.storage.matchFrameRate.collectAsState()
+    val frameRate = remember(matchFrameRate) { if (matchFrameRate) context.findActivity()?.let(::FrameRateMatcher) else null }
+    DisposableEffect(player, frameRate) {
+        frameRate?.let(player::setVideoFrameMetadataListener)
+        onDispose {
+            frameRate?.let {
+                player.clearVideoFrameMetadataListener(it)
+                it.restore()
+            }
+        }
+    }
+    LaunchedEffect(frameRate, fullscreen) { frameRate?.active = fullscreen }
     var playError by remember { mutableStateOf(false) }
     val recovery = remember { StreamRecovery() }
     var retryJob by remember { mutableStateOf<Job?>(null) }
@@ -232,6 +246,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         playingKey = ch.key
         playError = false
         recovery.reset(ch.key)
+        frameRate?.reset()
         startedAt = SystemClock.elapsedRealtime()
         player.setMediaItem(exoItem(vm.liveUrl(ch.id)))
         player.prepare()
@@ -249,6 +264,8 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The stream dropped out and came back: the recording plays on from there.
+                if (timeshift?.handleError(player, error) == true) return
                 val ch = currentPlaying ?: return
                 when (val action = recovery.onError(ch.key, vm.liveUrl(ch.id, alternative = true), live = true, error.errorCode)) {
                     // If the chosen format doesn't work, try the other one (ts <-> m3u8).

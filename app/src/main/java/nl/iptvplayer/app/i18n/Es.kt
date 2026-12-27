@@ -194,6 +194,10 @@ object Es : Strings() {
     override val surroundSoundHint = "El sonido Dolby y DTS va al televisor o a la barra de sonido si indica que puede reproducirlo. ¿Sin sonido en algunas películas? Elige estéreo: el aparato genera el sonido."
     override val surroundPassthrough = "Por TV o barra de sonido"
     override val surroundStereo = "Siempre estéreo"
+    override val frameRate = "Frecuencia de imagen"
+    override val frameRateHint = "Cambia el televisor a la frecuencia del vídeo (50 Hz en la mayoría de la televisión europea), para que los movimientos de cámara, como en el fútbol, se vean fluidos. Algunos televisores se quedan en negro un momento al cambiar."
+    override val frameRateMatch = "Ajustar al vídeo"
+    override val frameRateFixed = "Siempre igual"
     override val timeshift = "Retroceder en directo"
     override val timeshiftHint = "Mientras ves la TV en directo, el aparato guarda los últimos minutos para que puedas pausar y retroceder. Usa almacenamiento del aparato (30 minutos en HD son unos 1 a 2 GB). Desactivado: el directo se reproduce sin más."
 

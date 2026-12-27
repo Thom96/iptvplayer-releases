@@ -92,7 +92,7 @@ dependencies {
     // QR code for signing in from a phone.
     implementation("com.google.zxing:core:3.5.3")
 
-    val media3 = "1.5.1"
+    val media3 = "1.9.5"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
