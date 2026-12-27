@@ -10,7 +10,7 @@
         <item name="android:windowFullscreen">true</item>
     </style>
 
-    <color name="background">#FF0B1A22</color>
-    <color name="accent">#FFE8CC94</color>
-    <color name="icon_background">#FF0B1A22</color>
+    <color name="background">#FF121722</color>
+    <color name="accent">#FFE8C48A</color>
+    <color name="icon_background">#FF121722</color>
 </resources>

@@ -148,7 +148,7 @@ private fun IntroButton(icon: ImageVector, text: String, onClick: () -> Unit, mo
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(50)),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(50)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {
@@ -207,12 +207,12 @@ internal fun NextEpisodePrompt(
                 focusedContentColor = Palette.background,
             ),
             border = ClickableSurfaceDefaults.border(
-                focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(12.dp)),
+                focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(12.dp)),
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
         ) {
             Box {
-                // Fills up with champagne during the countdown: that way you see when it starts by itself.
+                // Fills up with gold during the countdown: that way you see when it starts by itself.
                 if (auto) {
                     Box(
                         Modifier
@@ -257,8 +257,8 @@ internal fun SkipButton(text: String, pressedByOk: Boolean, onClick: () -> Unit,
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = if (pressedByOk) androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = shape) else androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = shape),
+            border = if (pressedByOk) androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = shape) else androidx.tv.material3.Border.None,
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {

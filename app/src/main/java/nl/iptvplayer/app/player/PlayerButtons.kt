@@ -71,7 +71,7 @@ internal fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Un
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = CircleShape),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
     ) {
@@ -98,7 +98,7 @@ internal fun PlayPauseButton(isPlaying: Boolean, onClick: () -> Unit, modifier: 
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = CircleShape),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
     ) {
@@ -199,7 +199,7 @@ internal fun Pill(text: String, onClick: () -> Unit, checked: Boolean = false) {
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(50)),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(50)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
     ) {

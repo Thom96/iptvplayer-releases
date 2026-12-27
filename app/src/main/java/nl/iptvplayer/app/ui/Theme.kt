@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -22,73 +22,74 @@ import androidx.tv.material3.darkColorScheme
 import nl.iptvplayer.app.R
 
 /**
- * Gallo brandbook, palette Night Watch: petrol blue layers as the background, silver white for text,
- * champagne (a rooster's golden hackles) for focus, progress and stars, and comb red
- * only for LIVE and the comb in the logo. Depth comes from lighter layers, not from shadows.
+ * Gallo, palette "Evening": a deep blue-grey ground (not black) that the artwork of the chosen film or series
+ * tints, warm white text, a warm white ring for focus, gold for progress and stars, and comb red only for LIVE
+ * and the comb in the logo. Depth comes from lighter layers and from the artwork itself, not from shadows.
  */
 object Palette {
     // Surfaces, from dark to light.
-    val rail = Color(0xFF07131A)
-    val background = Color(0xFF0B1A22)
-    val backgroundTop = Color(0xFF10212A)
-    val surface = Color(0xFF14262F)
-    val surfaceFocused = Color(0xFF1A2E38)
-    val outline = Color(0x1FEDF3F2)
+    val rail = Color(0xFF0C1018)
+    val background = Color(0xFF121722)
+    val backgroundTop = Color(0xFF161C29)
+    val surface = Color(0xFF1C2433)
+    val surfaceFocused = Color(0xFF283245)
+    val outline = Color(0x1FF4F1EA)
 
     // Text (contrast on background).
-    val text = Color(0xFFEDF3F2) // silver white, 15.8:1
-    val textSoft = Color(0xFFCFDCDD) // 12.6:1
-    val textMuted = Color(0xFFA9BDC2) // 9.1:1
-    val textDisabled = Color(0xFF8197A0) // 5.8:1
+    val text = Color(0xFFF4F1EA) // warm white, 16:1
+    val textSoft = Color(0xFFD8D5CE) // 12.5:1
+    val textMuted = Color(0xFFA9B0BD) // 8.4:1
+    val textDisabled = Color(0xFF7E8696) // 4.7:1
 
-    // Accent and signals.
-    val accent = Color(0xFFE8CC94) // champagne, 11.4:1: focus border, progress, stars, the o of the logo
+    // Focus, accent and signals.
+    val focus = Color(0xFFF4F1EA) // 3 dp ring around whatever has focus
+    val accent = Color(0xFFE8C48A) // gold, 11:1: progress, stars, the beak in the logo
     val gold = accent
-    val live = Color(0xFFBC3E2E) // comb red: only as a surface (white on it 5.4:1), never as a text colour
-    val comb = live
+    val live = Color(0xFFC8392B) // only as a surface (white on it 5.1:1), never as a text colour
+    val comb = Color(0xFFE04A3A) // the comb in the logo
     val online = Color(0xFF8FD1A6) // watched / connected
-    val favorite = Color(0xFFE8907A)
+    val favorite = Color(0xFFF08C7A)
 
-    // Over video and images: dark petrol instead of black, silver white text on top.
+    // Over video and images: the ground colour instead of black, warm white text on top.
     val video = Color(0xFF000000) // behind the picture itself (black bars stay black)
-    val scrim = Color(0xE607131A) // gradient under text over the picture
-    val scrimLight = Color(0x9907131A) // behind a side panel
-    val badge = Color(0xCC07131A) // small label on a poster or in the seek bar
-    val glass = Color(0x33EDF3F2) // button over the picture without focus
-    val track = Color(0x40EDF3F2) // background of a seek bar
-    val trackBuffered = Color(0x66EDF3F2) // already loaded part
+    val scrim = Color(0xE60C1018) // gradient under text over the picture
+    val scrimLight = Color(0x990C1018) // behind a side panel
+    val badge = Color(0xCC0C1018) // small label on a poster or in the seek bar
+    val glass = Color(0x33F4F1EA) // button over the picture without focus
+    val track = Color(0x40F4F1EA) // background of a seek bar
+    val trackBuffered = Color(0x66F4F1EA) // already loaded part
 }
 
-val Outfit = FontFamily(
-    Font(R.font.outfit_400, FontWeight.Normal),
-    Font(R.font.outfit_500, FontWeight.Medium),
-    Font(R.font.outfit_600, FontWeight.SemiBold),
-    Font(R.font.outfit_700, FontWeight.Bold),
+/** The only typeface: Figtree, from regular for running text to extra bold for titles and the wordmark. */
+val Figtree = FontFamily(
+    Font(R.font.figtree_400, FontWeight.Normal),
+    Font(R.font.figtree_500, FontWeight.Medium),
+    Font(R.font.figtree_600, FontWeight.SemiBold),
+    Font(R.font.figtree_700, FontWeight.Bold),
+    Font(R.font.figtree_800, FontWeight.ExtraBold),
 )
 
-/** Headings and the wordmark. Young Serif only has a regular weight. */
-val YoungSerif = FontFamily(Font(R.font.young_serif_400, FontWeight.Normal))
-
-private fun TextStyle.outfit(weight: FontWeight) = copy(fontFamily = Outfit, fontWeight = weight)
-private fun TextStyle.serif() = copy(fontFamily = YoungSerif, fontWeight = FontWeight.Normal)
+private fun TextStyle.figtree(weight: FontWeight, tracking: Float = 0f) =
+    copy(fontFamily = Figtree, fontWeight = weight, letterSpacing = if (tracking != 0f) tracking.em else letterSpacing)
 
 private val AppTypography = Typography().let { t ->
     Typography(
-        displayLarge = t.displayLarge.serif(),
-        displayMedium = t.displayMedium.serif(),
-        displaySmall = t.displaySmall.serif(),
-        headlineLarge = t.headlineLarge.serif(),
-        headlineMedium = t.headlineMedium.serif(),
-        headlineSmall = t.headlineSmall.serif(),
-        titleLarge = t.titleLarge.outfit(FontWeight.Normal),
-        titleMedium = t.titleMedium.outfit(FontWeight.Medium),
-        titleSmall = t.titleSmall.outfit(FontWeight.Medium),
-        bodyLarge = t.bodyLarge.outfit(FontWeight.Normal),
-        bodyMedium = t.bodyMedium.outfit(FontWeight.Normal),
-        bodySmall = t.bodySmall.outfit(FontWeight.Normal),
-        labelLarge = t.labelLarge.outfit(FontWeight.Medium),
-        labelMedium = t.labelMedium.outfit(FontWeight.Medium),
-        labelSmall = t.labelSmall.outfit(FontWeight.Medium),
+        // Titles: bold and slightly tightened, as on the large streaming apps.
+        displayLarge = t.displayLarge.figtree(FontWeight.ExtraBold, -0.02f),
+        displayMedium = t.displayMedium.figtree(FontWeight.ExtraBold, -0.02f),
+        displaySmall = t.displaySmall.figtree(FontWeight.ExtraBold, -0.02f),
+        headlineLarge = t.headlineLarge.figtree(FontWeight.Bold, -0.01f),
+        headlineMedium = t.headlineMedium.figtree(FontWeight.Bold, -0.01f),
+        headlineSmall = t.headlineSmall.figtree(FontWeight.Bold, -0.01f),
+        titleLarge = t.titleLarge.figtree(FontWeight.SemiBold),
+        titleMedium = t.titleMedium.figtree(FontWeight.SemiBold),
+        titleSmall = t.titleSmall.figtree(FontWeight.SemiBold),
+        bodyLarge = t.bodyLarge.figtree(FontWeight.Normal),
+        bodyMedium = t.bodyMedium.figtree(FontWeight.Normal),
+        bodySmall = t.bodySmall.figtree(FontWeight.Normal),
+        labelLarge = t.labelLarge.figtree(FontWeight.SemiBold),
+        labelMedium = t.labelMedium.figtree(FontWeight.SemiBold),
+        labelSmall = t.labelSmall.figtree(FontWeight.SemiBold),
     )
 }
 
@@ -111,11 +112,8 @@ fun AppTheme(content: @Composable () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             colors = SurfaceDefaults.colors(containerColor = Color.Transparent, contentColor = Palette.text),
         ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(0f to Palette.backgroundTop, 0.45f to Palette.background)),
-            )
+            // One even ground: artwork on top of it (such as Home's picture) fades into it without seams.
+            Box(Modifier.fillMaxSize().background(Palette.background))
             content()
         }
     }

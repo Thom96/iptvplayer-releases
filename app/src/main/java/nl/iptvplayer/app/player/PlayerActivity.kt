@@ -129,7 +129,7 @@ class PlayerActivity : ComponentActivity() {
             CaptionStyleCompat(
                 Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
                 CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK,
-                ResourcesCompat.getFont(this, R.font.outfit_500),
+                ResourcesCompat.getFont(this, R.font.figtree_500),
             ),
         )
         view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.2f)

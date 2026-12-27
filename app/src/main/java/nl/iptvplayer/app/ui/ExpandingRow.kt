@@ -221,7 +221,7 @@ private fun ExpandingCard(
             },
         shape = CardDefaults.shape(cardShape),
         scale = CardDefaults.scale(focusedScale = 1f),
-        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = cardShape)),
+        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = cardShape)),
         colors = CardDefaults.colors(containerColor = Palette.surface),
     ) {
         Box(Modifier.fillMaxSize()) {

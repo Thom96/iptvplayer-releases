@@ -62,7 +62,11 @@ android {
         // Robolectric: the app resources (theme, fonts) in the unit tests too.
         unitTests.isIncludeAndroidResources = true
         // ScrollSimulationTest: -Pframes=<dir> saves every frame as an image.
-        unitTests.all { it.systemProperty("scrollFrames", project.findProperty("frames")?.toString() ?: "") }
+        unitTests.all {
+            it.systemProperty("scrollFrames", project.findProperty("frames")?.toString() ?: "")
+            // DesignShotsTest: -Pshots=<dir> saves screenshots of the main screens.
+            it.systemProperty("designShots", project.findProperty("shots")?.toString() ?: "")
+        }
     }
     buildFeatures {
         compose = true

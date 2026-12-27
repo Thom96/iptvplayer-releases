@@ -183,7 +183,7 @@ private fun PanelOption(text: String, selected: Boolean, onClick: () -> Unit, mo
             focusedContentColor = Palette.background,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.accent), shape = RoundedCornerShape(10.dp)),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Palette.focus), shape = RoundedCornerShape(10.dp)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {

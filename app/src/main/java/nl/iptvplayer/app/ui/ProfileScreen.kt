@@ -68,7 +68,7 @@ import nl.iptvplayer.app.data.ParentalFilter
 import nl.iptvplayer.app.data.Profile
 import nl.iptvplayer.app.i18n.S
 
-/** Avatar colours, picked to stay readable with dark text on the petrol background. */
+/** Avatar colours, picked to stay readable with dark text on the evening background. */
 private val AvatarColors = listOf(
     Color(0xFF8FD1A6), Color(0xFFE8CC94), Color(0xFFE8907A), Color(0xFF8EC5E8), Color(0xFFC9A8E8), Color(0xFFEDF3F2),
 )
@@ -210,7 +210,7 @@ private fun ProfileGrid(
     }
 }
 
-/** Avatar with the name below it; focus = champagne ring around the circle. */
+/** Avatar with the name below it; focus = warm white ring around the circle. */
 @Composable
 private fun ProfileTile(
     label: String,
@@ -227,7 +227,7 @@ private fun ProfileTile(
             modifier = modifier.size(128.dp).semantics { contentDescription = label }.tapToClick(onClick),
             shape = ClickableSurfaceDefaults.shape(CircleShape),
             colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = CircleShape)),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -337,7 +337,7 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
         colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = color),
         border = ClickableSurfaceDefaults.border(
             border = if (selected) Border(BorderStroke(3.dp, Palette.text), shape = CircleShape) else Border.None,
-            focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = CircleShape),
+            focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = CircleShape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
     ) {}
@@ -550,7 +550,7 @@ private fun PadKey(onClick: () -> Unit, modifier: Modifier = Modifier, content: 
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.accent), shape = shape)),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.focus), shape = shape)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }

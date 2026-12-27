@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +62,10 @@ internal val REMOVE_HINT: String get() = S.removeHint
 /** Something the user wants to remove from a list; confirmed first. */
 internal class Removal(val title: String, val remove: () -> Unit)
 
-/** Home: recently watched channels, continue watching (series and movies), favourites and newly added. */
+/**
+ * Home, as on the large streaming apps: a big picture at the top with what you were last watching (or, on a fresh
+ * install, the newest movie), and below it rows for continue watching, recent channels, new series and new movies.
+ */
 @Composable
 fun StartTab(vm: AppViewModel, library: Library) {
     val context = LocalContext.current
@@ -74,8 +78,7 @@ fun StartTab(vm: AppViewModel, library: Library) {
     // Recently watched and continue watching come from the full library, separate from the language filter.
     val all = vm.library ?: library
     val recentLive = remember(recentKeys, all) { recentKeys.mapNotNull { all.byKey[it] } }
-    val seriesProgress = progress.filter { it.seriesId != null }
-    val movieProgress = progress.filter { it.seriesId == null }
+    val continueRow = remember(progress) { progress.sortedByDescending { it.updatedAt } }
     val newMovies = library.newestMovies
     val newSeries = library.newestSeries
 
@@ -92,52 +95,47 @@ fun StartTab(vm: AppViewModel, library: Library) {
         firstRecentFocus.requestSafely()
     }
 
-    // The last watched programme is shown large at the top, as in the brandbook.
-    val latest = remember(progress) { progress.maxByOrNull { it.updatedAt } }
+    val latest = continueRow.firstOrNull()
+    val featured = if (latest == null) newMovies.firstOrNull() else null
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
-        latest?.let { p ->
+        if (latest != null) {
             item(key = "hero") {
-                ContinueHero(vm, all, p, onPlay = { vm.resume(context, p) }, buttonModifier = Modifier.restoreFocus(restorer, "hero"))
+                ContinueHero(vm, all, latest, onPlay = { vm.resume(context, latest) }, buttonModifier = Modifier.restoreFocus(restorer, "hero"))
+            }
+        } else if (featured != null) {
+            item(key = "hero") {
+                FeaturedHero(
+                    vm, featured,
+                    onPlay = { vm.playMovie(context, featured, featured.ext, fromStart = true) },
+                    onDetails = { vm.open(featured, context) },
+                    buttonModifier = Modifier.restoreFocus(restorer, "hero"),
+                )
             }
         }
 
-        // 1. Live TV
-        if (recentLive.isNotEmpty()) groupHeader(S.tabLive)
-        section(S.recentlyWatched, recentLive, { it.key }, hint = REMOVE_HINT, id = "live-recent", subRow = true, rowState = recentRow) { i, ch ->
+        section(S.continueWatching, continueRow, { it.key }, hint = REMOVE_HINT, id = "continue") { _, p ->
+            ProgressCard(
+                p,
+                onClick = { vm.resume(context, p) },
+                onLongClick = { removal = Removal(p.title) { vm.storage.removeProgress(p.key) } },
+                modifier = Modifier.restoreFocus(restorer, "cw:${p.key}"),
+            )
+        }
+
+        section(S.channels, recentLive, { it.key }, hint = REMOVE_HINT, id = "live-recent", rowState = recentRow) { i, ch ->
             ChannelCard(
                 ch,
                 onClick = { vm.playLive(context, recentLive, i) },
                 onLongClick = { removal = Removal(ch.title) { vm.storage.removeRecentLive(ch.key) } },
                 isFavorite = ch.key in favorites,
-                modifier = Modifier.width(280.dp)
+                modifier = Modifier.width(240.dp)
                     .then(if (i == 0) Modifier.focusRequester(firstRecentFocus) else Modifier)
                     .restoreFocus(restorer, "rl:${ch.key}"),
             )
         }
 
-        // 2. Series
-        groupHeader(S.tabSeries)
-        section(S.keepWatching, seriesProgress, { it.key }, hint = REMOVE_HINT, id = "series-continue", subRow = true) { _, p ->
-            ProgressCard(
-                p,
-                onClick = { vm.resume(context, p) },
-                onLongClick = { removal = Removal(p.title) { vm.storage.removeProgress(p.key) } },
-                modifier = Modifier.restoreFocus(restorer, "sp:${p.key}"),
-            )
-        }
         expandingSection(vm, S.newSeries, "series-new", newSeries, restorer)
-
-        // 3. Movies
-        groupHeader(S.tabMovies)
-        section(S.keepWatching, movieProgress, { it.key }, hint = REMOVE_HINT, id = "movies-continue", subRow = true) { _, p ->
-            ProgressCard(
-                p,
-                onClick = { vm.resume(context, p) },
-                onLongClick = { removal = Removal(p.title) { vm.storage.removeProgress(p.key) } },
-                modifier = Modifier.restoreFocus(restorer, "mp:${p.key}"),
-            )
-        }
         expandingSection(vm, S.newMovies, "movies-new", newMovies, restorer)
 
         item(key = "status") { StatusLine(vm) }
@@ -148,64 +146,113 @@ fun StartTab(vm: AppViewModel, library: Library) {
     }
 }
 
+/** Height of the picture at the top of Home; the first row peeks in below it. */
+private val HeroHeight = 318.dp
+
 /**
- * Large card at the top of Home: image on the right, title and "Continue watching" on the left.
- * The image is a wide backdrop (TMDB first, else the provider's). Without one, the saved poster or still is shown
- * whole instead of stretched and cropped, which made it blurry.
+ * The picture at the top of Home: wide artwork that runs to the right edge and fades into the ground on the left
+ * and at the bottom, with the title, a line of facts and the buttons on top of it.
  */
+@Composable
+private fun Hero(
+    image: String?,
+    wide: Boolean,
+    title: String,
+    facts: String?,
+    overview: String?,
+    buttons: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().height(HeroHeight)) {
+        AsyncImage(
+            model = image,
+            contentDescription = null,
+            contentScale = if (wide) ContentScale.Crop else ContentScale.Fit,
+            alignment = Alignment.TopEnd,
+            modifier = Modifier.fillMaxHeight().fillMaxWidth(0.8f).align(Alignment.TopEnd),
+        )
+        // Fade into the ground: fully covered where the picture starts, open towards the right, and towards the
+        // rows below, so the picture has no visible edge.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    0.22f to Palette.background,
+                    0.46f to Palette.background.copy(alpha = 0.75f),
+                    0.78f to Color.Transparent,
+                ),
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0.4f to Color.Transparent, 0.98f to Palette.background),
+            ),
+        )
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 22.dp).width(460.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (facts != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(facts, style = MaterialTheme.typography.titleMedium, color = Palette.textSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!overview.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(overview, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(18.dp))
+            buttons()
+        }
+    }
+}
+
+/** Top of Home with the last watched film or episode. Wide artwork from TMDB first, else the provider's. */
 @Composable
 private fun ContinueHero(vm: AppViewModel, library: Library, p: Progress, onPlay: () -> Unit, buttonModifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(24.dp)
     val item = remember(p.key, library) {
         p.seriesId?.let { library.byKey[MediaItem.keyOf(Kind.SERIES, it)] } ?: library.byKey[p.key]
     }
     var backdrop by remember(p.key) { mutableStateOf(item?.backdrop) }
+    var overview by remember(p.key) { mutableStateOf(item?.plot) }
     LaunchedEffect(p.key) {
         if (item == null) return@LaunchedEffect
-        fetchTmdb(context, vm.client, series = p.seriesId != null, tmdbId = null, title = item.title, year = item.year)
-            ?.backdrop?.let { backdrop = it }
-    }
-    Box(Modifier.fillMaxWidth().height(250.dp).padding(start = 56.dp, end = 56.dp, top = 8.dp)) {
-        Box(Modifier.fillMaxSize().clip(shape).background(Palette.surface)) {
-            AsyncImage(
-                model = backdrop ?: p.image,
-                contentDescription = null,
-                contentScale = if (backdrop != null) ContentScale.Crop else ContentScale.Fit,
-                alignment = Alignment.CenterEnd,
-                modifier = Modifier.fillMaxHeight().fillMaxWidth(0.62f).align(Alignment.CenterEnd),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0.35f to Palette.surface,
-                        0.6f to Palette.surface.copy(alpha = 0.6f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-            )
+        fetchTmdb(context, vm.client, series = p.seriesId != null, tmdbId = null, title = item.title, year = item.year)?.let { meta ->
+            meta.backdrop?.let { backdrop = it }
+            meta.overview?.let { overview = it }
         }
-        Column(
-            Modifier.align(Alignment.CenterStart).padding(start = 36.dp).width(520.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                S.continueWatching.uppercase(appLocale),
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.5.sp),
-                color = Palette.accent,
-            )
-            Text(p.title, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val subtitle = when {
-                p.durationMs == 0L -> S.nextUp(p.subtitle.orEmpty())
-                p.subtitle != null -> "${p.subtitle} · ${S.timeLeft(formatRemaining(p))}"
-                else -> S.timeLeft(formatRemaining(p)).replaceFirstChar { it.uppercase(appLocale) }
-            }
-            Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Palette.textSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                ActionButton(S.continueWatching, Icons.Filled.PlayArrow, onClick = onPlay, modifier = buttonModifier, primary = true)
-                if (p.durationMs > 0) ProgressBar(p.fraction, Modifier.width(220.dp))
-            }
+    }
+    val facts = when {
+        p.durationMs == 0L -> S.nextUp(p.subtitle.orEmpty())
+        p.subtitle != null -> "${p.subtitle} · ${S.timeLeft(formatRemaining(p))}"
+        else -> S.timeLeft(formatRemaining(p)).replaceFirstChar { it.uppercase(appLocale) }
+    }
+    Hero(backdrop ?: p.image, wide = backdrop != null, title = p.title, facts = facts, overview = overview) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            ActionButton(S.continueWatching, Icons.Filled.PlayArrow, onClick = onPlay, modifier = buttonModifier, primary = true)
+            if (p.durationMs > 0) ProgressBar(p.fraction, Modifier.width(160.dp))
+        }
+    }
+}
+
+/** Top of Home before anything has been watched: the newest movie. */
+@Composable
+private fun FeaturedHero(vm: AppViewModel, item: MediaItem, onPlay: () -> Unit, onDetails: () -> Unit, buttonModifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var backdrop by remember(item.key) { mutableStateOf(item.backdrop) }
+    var overview by remember(item.key) { mutableStateOf(item.plot) }
+    LaunchedEffect(item.key) {
+        fetchTmdb(context, vm.client, series = false, tmdbId = null, title = item.title, year = item.year)?.let { meta ->
+            meta.backdrop?.let { backdrop = it }
+            meta.overview?.let { overview = it }
+        }
+    }
+    val facts = listOfNotNull(
+        item.year?.toString(),
+        item.rating.takeIf { it > 0 }?.let { "★ %.1f".format(it) },
+    ).joinToString(" · ").ifEmpty { null }
+    Hero(backdrop ?: item.image, wide = backdrop != null, title = item.title, facts = facts, overview = overview) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ActionButton(S.play, Icons.Filled.PlayArrow, onClick = onPlay, modifier = buttonModifier, primary = true)
+            ActionButton(S.details, Icons.Outlined.Info, onClick = onDetails)
         }
     }
 }

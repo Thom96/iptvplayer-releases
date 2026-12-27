@@ -142,23 +142,23 @@ class PhoneLoginServer(private val onCredentials: (server: String, username: Str
 
     private fun messagePage(message: String) = page("<p class=\"msg\">${esc(message)}</p>")
 
-    /** In the colours of the app: petrol, silver-white text, champagne button. */
+    /** In the colours of the app: the evening ground, warm white text, a warm white button. */
     private fun page(content: String) = """
         <!doctype html><html lang="${I18n.language.code}"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Gallo</title>
         <style>
-          body{margin:0;background:#0B1A22;color:#EDF3F2;font:16px/1.5 system-ui,sans-serif;padding:32px 20px}
+          body{margin:0;background:#121722;color:#F4F1EA;font:16px/1.5 system-ui,sans-serif;padding:32px 20px}
           main{max-width:420px;margin:0 auto}
-          h1{font:400 36px Georgia,serif;margin:0 0 4px}h1 b{color:#E8CC94;font-weight:400}
-          h2{font-size:17px;font-weight:500;color:#CFDCDD;margin:0 0 18px}
-          p{color:#CFDCDD}.err{color:#E8907A}.msg{font-size:18px;color:#EDF3F2}
-          form{display:grid;gap:14px}label{display:grid;gap:6px;font-size:14px;color:#A9BDC2}
-          input{font:inherit;color:#EDF3F2;background:#14262F;border:1px solid rgba(237,243,242,.15);border-radius:10px;padding:12px}
-          input:focus{outline:3px solid #E8CC94;border-color:transparent}
-          button{font:600 16px system-ui,sans-serif;background:#E8CC94;color:#07131A;border:0;border-radius:24px;padding:14px;margin-top:6px}
+          h1{font:800 34px/1.1 system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+          h2{font-size:17px;font-weight:500;color:#D8D5CE;margin:0 0 18px}
+          p{color:#D8D5CE}.err{color:#F08C7A}.msg{font-size:18px;color:#F4F1EA}
+          form{display:grid;gap:14px}label{display:grid;gap:6px;font-size:14px;color:#A9B0BD}
+          input{font:inherit;color:#F4F1EA;background:#1C2433;border:1px solid rgba(244,241,234,.15);border-radius:10px;padding:12px}
+          input:focus{outline:3px solid #F4F1EA;border-color:transparent}
+          button{font:600 16px system-ui,sans-serif;background:#F4F1EA;color:#121722;border:0;border-radius:24px;padding:14px;margin-top:6px}
         </style></head>
-        <body><main><h1>Gall<b>o</b></h1><h2>${esc(S.phoneLoginTitle)}</h2>$content</main></body></html>
+        <body><main><h1>Gallo</h1><h2>${esc(S.phoneLoginTitle)}</h2>$content</main></body></html>
     """.trimIndent()
 
     private class Request(val method: String, val path: String, val body: String)

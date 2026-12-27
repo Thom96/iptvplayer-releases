@@ -1,7 +1,7 @@
 # Gallo (IPTV Player voor Android TV)
 
 Android TV-app (Kotlin, Jetpack Compose for TV) voor een Xtream Codes IPTV-abonnement. Merknaam: **Gallo**,
-"GalloPlayer" op de banner. Het technische app-ID blijft `nl.iptvplayer.app`, en de releasebestanden heten
+het logo staat op de tv-banner. Het technische app-ID blijft `nl.iptvplayer.app`, en de releasebestanden heten
 `IPTVPlayer.apk`. Verander die niet, anders werken updates en de Downloader-code niet meer.
 
 ## Afspraken met de eigenaar
@@ -80,10 +80,13 @@ De app is gratis: er is geen activatie, proefperiode of admin panel meer.
 
 ## Design
 
-Brandbook en schermontwerpen staan in het Claude-artifact "Gallo — ontwerp". Kleuren staan in `ui/Theme.kt`
-(`Palette`): petrol-ondergrond, zilverwitte tekst, champagne `#E8CC94` voor focus, voortgang en sterren, en
-hanenkamrood `#BC3E2E` alleen voor LIVE en de kam in het logo. Koppen in Young Serif, tekst in Outfit. Focus is
-overal een champagne rand van 3 dp.
+Het ontwerp ("Avond", december 2026) staat beschreven in `DESIGN.md`. Kleuren staan in `ui/Theme.kt` (`Palette`):
+een diep blauwgrijze ondergrond `#121722` (geen zwart), warmwitte tekst `#F4F1EA`, goud `#E8C48A` voor voortgang
+en sterren, en rood alleen voor LIVE en de kam in het logo. Eén lettertype: Figtree (titels ExtraBold, tekst
+Regular). Focus is overal warmwit: een rand van 3 dp om kaarten en velden, of een warmwitte vulling bij knoppen,
+keuzeknoppen en het menu. Het logo is het woord "Gallo" waarvan de o de kop van de haan is (kam en snavel); het
+wordt gemaakt door `tools/logo/make.py`. Home werkt zoals de grote streamingapps: een grote afbeelding bovenaan
+met wat je het laatst keek, daaronder rijen.
 
 ### Impeccable (designskill)
 
@@ -92,7 +95,7 @@ ontwerpwerk: `/impeccable critique` of `audit` om schermen na te kijken, `polish
 enzovoort om ze te verbeteren. Zonder argument toont hij een menu.
 
 - Gallo is een tv-app: bij de Android-app gelden de tv-regels boven die uit Impeccable (Material voor telefoons).
-  Bediening met de afstandsbediening (D-pad), de champagne focusrand, het doelscherm van 960×540 dp en de kleuren en
+  Bediening met de afstandsbediening (D-pad), de warmwitte focus, het doelscherm van 960×540 dp en de kleuren en
   lettertypes hierboven blijven leidend. Bekijk de app via schermafbeeldingen uit de demomodus.
 - De website in `web/` kan Impeccable direct nakijken en aanpassen.
 - Het hulpprogramma van Impeccable (`scripts/impeccable`) haalt bij de eerste keer een gecontroleerd programmabestand

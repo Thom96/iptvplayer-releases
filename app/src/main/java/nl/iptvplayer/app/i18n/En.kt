@@ -21,6 +21,7 @@ object En : Strings() {
     override val series = "Series"
     override val channels = "Channels"
     override val play = "Play"
+    override val details = "More info"
     override val favorite = "Favorite"
     override val inFavorites = "In favorites"
     override val watched = "Watched"

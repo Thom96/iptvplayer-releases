@@ -492,7 +492,7 @@ private fun ProgrammeBlock(title: String, time: String?, x: Dp, width: Dp, selec
             .width(width)
             .fillMaxHeight()
             .background(if (selected) Palette.surfaceFocused else Palette.surface, Shape)
-            .then(if (showBorder) Modifier.border(BorderStroke(3.dp, Palette.accent), Shape) else Modifier)
+            .then(if (showBorder) Modifier.border(BorderStroke(3.dp, Palette.focus), Shape) else Modifier)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
