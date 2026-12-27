@@ -152,6 +152,8 @@ fun PosterCard(
     isFavorite: Boolean = false,
     isWatched: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    /** "4 languages": this card stands for the same title in several versions. */
+    versions: String? = null,
 ) {
     Column(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()) {
         Card(
@@ -171,6 +173,20 @@ fun PosterCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (versions != null) {
+                    Text(
+                        versions,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Palette.text,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .background(Palette.badge, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

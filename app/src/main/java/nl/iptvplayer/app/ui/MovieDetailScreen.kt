@@ -1,5 +1,6 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import nl.iptvplayer.app.i18n.S
 import nl.iptvplayer.app.i18n.appLocale
 import androidx.compose.foundation.background
@@ -117,6 +118,7 @@ fun MovieDetailScreen(vm: AppViewModel, item: MediaItem) {
                 if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 onClick = { vm.storage.toggleFavorite(item.key) },
             )
+            VersionPicker(vm, item)
         }
         if (progress != null && progress.durationMs > 0) {
             Spacer(Modifier.height(18.dp))
@@ -190,7 +192,12 @@ internal fun DetailHeader(
             Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), content = buttons)
+        // May run wider than the text above (version chips after the buttons); the screen has the room.
+        Row(
+            Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            content = buttons,
+        )
     }
 }
 

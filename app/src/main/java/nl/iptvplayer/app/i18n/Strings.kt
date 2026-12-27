@@ -88,6 +88,11 @@ abstract class Strings {
     abstract fun hoursMinutes(h: Int, m: Int): String
     abstract fun minutes(m: Int): String
     abstract fun seasons(n: Int): String
+    /** On a poster that stands for the same title in several languages. */
+    abstract fun languagesCount(n: Int): String
+    abstract fun versionsCount(n: Int): String
+    /** Version picker on the detail screen, for a version without a language label. */
+    abstract val versionOther: String
     abstract fun episodes(n: Int): String
     /** "1.234 films · 56 series · 789 zenders" */
     abstract fun libraryCounts(movies: String, series: String, channels: String): String
