@@ -4,6 +4,13 @@ import nl.iptvplayer.app.i18n.S
 import nl.iptvplayer.app.i18n.appLocale
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -80,8 +87,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import nl.iptvplayer.app.data.EpgEntry
 import nl.iptvplayer.app.data.MediaItem
 import nl.iptvplayer.app.data.Progress
+import nl.iptvplayer.app.i18n.formatRating
 
 internal val CardShape = RoundedCornerShape(10.dp)
 private val SELECT_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
@@ -205,7 +214,7 @@ fun PosterCard(
                     ) {
                         Icon(Icons.Filled.Star, null, Modifier.size(12.dp), tint = Palette.gold)
                         Spacer(Modifier.width(3.dp))
-                        Text("%.1f".format(item.rating), fontSize = 11.sp, color = Palette.text)
+                        Text(formatRating(item.rating), fontSize = 11.sp, color = Palette.text)
                     }
                 }
             }
@@ -254,34 +263,69 @@ fun ChannelCard(
     modifier: Modifier = Modifier,
     isFavorite: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    nowShowing: EpgEntry? = null,
+    now: Long = 0L,
 ) {
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.tapToClick(onClick, onLongClick).fillMaxWidth().height(96.dp),
+        modifier = modifier.tapToClick(onClick, onLongClick).fillMaxWidth().height(88.dp),
         shape = CardDefaults.shape(CardShape),
         scale = CardDefaults.scale(focusedScale = 1.05f),
         border = focusBorder(),
         colors = CardDefaults.colors(containerColor = Palette.surface, focusedContainerColor = Palette.surfaceFocused),
     ) {
-        Row(Modifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 96.dp, height = 64.dp), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = item.image,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChannelLogo(item, Modifier.size(width = 72.dp, height = 48.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (nowShowing != null) {
+                    Text(
+                        nowShowing.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    ThinProgress(nowShowing.fraction(now))
+                }
+            }
+            if (isFavorite) Icon(Icons.Filled.Favorite, null, Modifier.padding(start = 8.dp).size(16.dp), tint = Palette.favorite)
+        }
+    }
+}
+
+/** A channel's logo; until it has loaded (or when there is none) a small tile with the name, so there is no hole. */
+@Composable
+fun ChannelLogo(channel: MediaItem, modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        var logoShown by remember(channel.image) { mutableStateOf(false) }
+        if (!logoShown) {
+            Box(
+                Modifier.fillMaxSize().background(Palette.text.copy(alpha = 0.08f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    channel.title,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Palette.textSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                item.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+        }
+        if (channel.image != null) {
+            AsyncImage(
+                model = channel.image,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                onSuccess = { logoShown = true },
+                modifier = Modifier.fillMaxSize(),
             )
-            if (isFavorite) Icon(Icons.Filled.Favorite, null, Modifier.size(16.dp), tint = Palette.favorite)
         }
     }
 }
@@ -495,8 +539,15 @@ fun <T> LazyListScope.section(
                 color = if (subRow) Palette.textMuted else Palette.text,
             )
             if (hint != null) {
+                // Only while the row has focus: shown on every row it is noise. The space stays, so nothing moves.
+                val shown by animateFloatAsState(if (FocusedRow.id == id) 1f else 0f, label = "hint")
                 Spacer(Modifier.width(16.dp))
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = Palette.textMuted, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.textMuted,
+                    modifier = Modifier.padding(bottom = 4.dp).alpha(shown),
+                )
             }
         }
     }
@@ -506,8 +557,11 @@ fun <T> LazyListScope.section(
         val row: @Composable () -> Unit = {
             LazyRow(
                 state = rowState ?: ownState,
-                modifier = if (onRowFocused == null) Modifier else Modifier.onFocusChanged {
-                    if (it.hasFocus && !focused) onRowFocused()
+                modifier = Modifier.onFocusChanged {
+                    if (it.hasFocus && !focused) onRowFocused?.invoke()
+                    if (hint != null) {
+                        if (it.hasFocus) FocusedRow.id = id else if (FocusedRow.id == id) FocusedRow.id = null
+                    }
                     focused = it.hasFocus
                 },
                 contentPadding = PaddingValues(horizontal = 56.dp, vertical = 8.dp),
@@ -518,6 +572,38 @@ fun <T> LazyListScope.section(
         }
         if (rowWrapper != null) rowWrapper(row) else row()
     }
+}
+
+/**
+ * Stand-in while rows are being prepared: grey title bars and poster shapes that breathe slowly, so the
+ * screen is never empty and the layout doesn't jump when the real rows arrive.
+ */
+@Composable
+fun RowsPlaceholder(rows: Int = 3, modifier: Modifier = Modifier) {
+    val pulse by rememberInfiniteTransition(label = "placeholder").animateFloat(
+        initialValue = 0.05f,
+        targetValue = 0.10f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val shade = Palette.text.copy(alpha = pulse)
+    Column(modifier.fillMaxSize().padding(start = 56.dp, top = 24.dp)) {
+        repeat(rows) {
+            Box(Modifier.size(width = 180.dp, height = 18.dp).background(shade, RoundedCornerShape(6.dp)))
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                repeat(8) {
+                    Box(Modifier.width(128.dp).aspectRatio(2f / 3f).background(shade, CardShape))
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+/** The row (by section id) that has focus, for its hint. Only one row has focus at a time. */
+private object FocusedRow {
+    var id by mutableStateOf<String?>(null)
 }
 
 /** Header above a group of rows, e.g. "Series" with "Continue watching" and "New series" below it. */

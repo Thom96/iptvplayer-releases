@@ -56,6 +56,8 @@ import nl.iptvplayer.app.data.Progress
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import nl.iptvplayer.app.i18n.formatRating
+import nl.iptvplayer.app.i18n.META_SEPARATOR
 
 internal val REMOVE_HINT: String get() = S.removeHint
 
@@ -78,6 +80,8 @@ fun StartTab(vm: AppViewModel, library: Library) {
     // Recently watched and continue watching come from the full library, separate from the language filter.
     val all = vm.library ?: library
     val recentLive = remember(recentKeys, all) { recentKeys.mapNotNull { all.byKey[it] } }
+    val now = rememberMinuteClock()
+    LaunchedEffect(recentLive) { recentLive.take(12).forEach { vm.loadEpg(it.id) } }
     val continueRow = remember(progress) { progress.sortedByDescending { it.updatedAt } }
     val newMovies = library.newestMovies
     val newSeries = library.newestSeries
@@ -129,7 +133,9 @@ fun StartTab(vm: AppViewModel, library: Library) {
                 onClick = { vm.playLive(context, recentLive, i) },
                 onLongClick = { removal = Removal(ch.title) { vm.storage.removeRecentLive(ch.key) } },
                 isFavorite = ch.key in favorites,
-                modifier = Modifier.width(240.dp)
+                nowShowing = vm.epg[ch.id]?.firstOrNull { it.isNow(now) },
+                now = now,
+                modifier = Modifier.width(300.dp)
                     .then(if (i == 0) Modifier.focusRequester(firstRecentFocus) else Modifier)
                     .restoreFocus(restorer, "rl:${ch.key}"),
             )
@@ -247,8 +253,8 @@ private fun FeaturedHero(vm: AppViewModel, item: MediaItem, onPlay: () -> Unit, 
     }
     val facts = listOfNotNull(
         item.year?.toString(),
-        item.rating.takeIf { it > 0 }?.let { "★ %.1f".format(it) },
-    ).joinToString(" · ").ifEmpty { null }
+        item.rating.takeIf { it > 0 }?.let { "★ " + formatRating(it) },
+    ).joinToString(META_SEPARATOR).ifEmpty { null }
     Hero(backdrop ?: item.image, wide = backdrop != null, title = item.title, facts = facts, overview = overview) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ActionButton(S.play, Icons.Filled.PlayArrow, onClick = onPlay, modifier = buttonModifier, primary = true)
@@ -322,12 +328,16 @@ fun FavoritesTab(vm: AppViewModel, library: Library) {
         )
         return
     }
+    val now = rememberMinuteClock()
+    LaunchedEffect(live) { live.take(12).forEach { vm.loadEpg(it.id) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         section(S.channels, live, { it.key }) { i, ch ->
             ChannelCard(
                 ch, onClick = { vm.playLive(context, live, i) }, isFavorite = true,
                 onLongClick = { vm.storage.toggleFavorite(ch.key) },
-                modifier = Modifier.width(280.dp).restoreFocus(restorer, ch.key),
+                nowShowing = vm.epg[ch.id]?.firstOrNull { it.isNow(now) },
+                now = now,
+                modifier = Modifier.width(300.dp).restoreFocus(restorer, ch.key),
             )
         }
         section(S.tabMovies, movies, { it.key }) { _, m ->
@@ -345,4 +355,16 @@ fun FavoritesTab(vm: AppViewModel, library: Library) {
             )
         }
     }
+}
+
+/** The current time, refreshed every half minute, for "now showing" and its progress bar. */
+@Composable
+internal fun rememberMinuteClock(): Long {
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    return now
 }

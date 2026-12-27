@@ -110,35 +110,7 @@ internal fun ChannelRow(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.width(36.dp).alpha(0.6f),
             )
-            Box(Modifier.size(width = 64.dp, height = 40.dp), contentAlignment = Alignment.Center) {
-                var logoShown by remember(channel.image) { mutableStateOf(false) }
-                if (!logoShown) {
-                    // No logo (yet): a small tile with the name, so the row doesn't get a hole.
-                    Box(
-                        Modifier.fillMaxSize().background(Palette.text.copy(alpha = 0.08f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            channel.title,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Palette.textSoft,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-                if (channel.image != null) {
-                    AsyncImage(
-                        model = channel.image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        onSuccess = { logoShown = true },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
+            ChannelLogo(channel, Modifier.size(width = 64.dp, height = 40.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(channel.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

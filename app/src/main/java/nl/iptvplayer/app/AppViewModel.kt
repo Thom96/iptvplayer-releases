@@ -47,6 +47,8 @@ import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import javax.net.ssl.SSLException
 import java.net.UnknownHostException
+import nl.iptvplayer.app.i18n.formatRating
+import nl.iptvplayer.app.i18n.META_SEPARATOR
 
 sealed interface AppState {
     data class Login(val error: String? = null, val busy: Boolean = false) : AppState
@@ -336,63 +338,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- TV guide ----------
 
-    /** Guide per channel id; filled by [loadEpg]. */
-    val epg = mutableStateMapOf<Int, List<EpgEntry>>()
-    private val epgFetchedAt = HashMap<Int, Long>()
-    private val epgLimiter = Semaphore(4)
-
-    /** Fetches the guide of a channel (at most once per 15 minutes, max. 4 at a time). */
-    suspend fun loadEpg(streamId: Int) {
-        val c = client ?: return
-        val last = epgFetchedAt[streamId]
-        if (last != null && System.currentTimeMillis() - last < 15 * 60_000) return
-        epgLimiter.withPermit {
-            epgFetchedAt[streamId] = System.currentTimeMillis()
-            runCatching { c.shortEpg(streamId) }
-                .onSuccess { epg[streamId] = it }
-                // Network error: try again after a minute instead of only after a quarter of an hour.
-                .onFailure { epgFetchedAt[streamId] = System.currentTimeMillis() - 14 * 60_000 }
-        }
-    }
-
-    // ---------- TV guide (in the Live tab) ----------
-
-    /** Guide per channel id for the TV guide; only the most recently viewed channels are kept. */
-    val guide = mutableStateMapOf<Int, List<CatchupEntry>>()
-    private val guideFetchedAt = LinkedHashMap<Int, Long>(16, 0.75f, true)
-    /** Rows on screen load two at a time; the selected channel has its own lane, so it never waits for them. */
-    private val guideLimiter = Semaphore(2)
-    private val guidePriorityLimiter = Semaphore(1)
-
-    /**
-     * Fetches the guide of a channel (at most once per 30 minutes). If the full table fails, now and next are
-     * shown meanwhile and the full table is tried again after a minute, so past programmes still appear.
-     */
-    suspend fun loadGuide(streamId: Int, priority: Boolean = false) {
-        val c = client ?: return
-        fun fresh() = guideFetchedAt[streamId]?.let { System.currentTimeMillis() - it < 30 * 60_000 } == true
-        if (fresh()) return
-        (if (priority) guidePriorityLimiter else guideLimiter).withPermit {
-            if (fresh()) return
-            guideFetchedAt[streamId] = System.currentTimeMillis()
-            try {
-                guide[streamId] = c.guideEpg(streamId)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                guideFetchedAt.remove(streamId) // scrolled away: load again when it comes back into view
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("IPTV", "Guide for $streamId failed: ${e.message}")
-                if (guide[streamId].isNullOrEmpty()) runCatching { c.shortGuide(streamId) }.onSuccess { guide[streamId] = it }
-                guideFetchedAt[streamId] = System.currentTimeMillis() - 29 * 60_000
-            }
-            // Large lists: keep memory small by forgetting the channels that were viewed longest ago.
-            while (guideFetchedAt.size > GUIDE_CACHE_SIZE) {
-                val oldest = guideFetchedAt.keys.first()
-                guideFetchedAt.remove(oldest)
-                guide.remove(oldest)
-            }
-        }
-    }
+    /** Now/next per channel and the full guide table; see [Guides]. */
+    val guides = Guides { client }
+    val epg get() = guides.epg
+    val guide get() = guides.guide
+    suspend fun loadEpg(streamId: Int) = guides.loadEpg(streamId)
+    suspend fun loadGuide(streamId: Int, priority: Boolean = false) = guides.loadGuide(streamId, priority)
 
     init {
         storage.credentials?.let { connect(it) }
@@ -689,8 +640,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 info.releaseDate?.take(4) ?: series.year?.toString(),
                 info.genre?.split(',')?.firstOrNull()?.trim(),
                 if (info.seasons.size == 1) S.episodes(episodes.size) else S.seasons(info.seasons.size),
-                (info.rating ?: series.rating.takeIf { it > 0 })?.let { "★ %.1f".format(it) },
-            ).joinToString("  •  ")
+                (info.rating ?: series.rating.takeIf { it > 0 })?.let { "★ " + formatRating(it) },
+            ).joinToString(META_SEPARATOR)
             val intro = SeriesIntro(
                 seriesKey = series.key,
                 title = series.title,
@@ -753,7 +704,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         /** Number of channels whose guide the TV guide screen keeps in memory. */
-        const val GUIDE_CACHE_SIZE = 150
         const val CACHE_MAX_AGE_MS = 12 * 60 * 60 * 1000L
         /** Check for updates at most this often when coming back to the app. */
         const val UPDATE_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L

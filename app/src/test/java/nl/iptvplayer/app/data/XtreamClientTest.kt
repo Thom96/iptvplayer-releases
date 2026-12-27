@@ -2,7 +2,12 @@ package nl.iptvplayer.app.data
 
 import kotlinx.coroutines.runBlocking
 import nl.iptvplayer.app.i18n.S
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -93,5 +98,32 @@ class XtreamClientTest {
         assertEquals("http://iptv.example:8080", XtreamClient.normalizeServer(" iptv.example:8080/player_api.php?username=x "))
         assertEquals("https://a.b", XtreamClient.normalizeServer("https://a.b/"))
         assertEquals("http://a.b", XtreamClient.normalizeServer("a.b/get.php?type=m3u"))
+    }
+
+    /** A server that answers with [codes] in turn, then with an empty movie; counts the requests. */
+    private class FlakyServer(private val codes: List<Int>) : Interceptor {
+        var requests = 0
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val code = codes.getOrElse(requests++) { 200 }
+            return Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("")
+                .body("""{"info":{"plot":"ok"},"movie_data":{}}""".toResponseBody("application/json".toMediaType())).build()
+        }
+    }
+
+    @Test
+    fun serverHiccupIsTriedAgain() = runBlocking {
+        val server = FlakyServer(listOf(502, 503))
+        val c = XtreamClient(creds, OkHttpClient.Builder().addInterceptor(server).build(), tmp.root)
+        assertEquals("ok", c.movieInfo(1).plot)
+        assertEquals(3, server.requests)
+    }
+
+    @Test
+    fun notFoundIsNotTriedAgain() {
+        val server = FlakyServer(listOf(404))
+        val c = XtreamClient(creds, OkHttpClient.Builder().addInterceptor(server).build(), tmp.root)
+        val failed = runCatching { runBlocking { c.movieInfo(1) } }.isFailure
+        assertEquals(true, failed)
+        assertEquals(1, server.requests)
     }
 }

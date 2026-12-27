@@ -88,7 +88,10 @@ fun CategoryRowsTab(vm: AppViewModel, library: Library, kind: Kind) {
         value = cached ?: withContext(Dispatchers.Default) { buildRows(library, kind) }
             .also { rowCache.getOrPut(library) { HashMap() }[kind to language] = it }
     }
-    val shown = rows ?: return
+    val shown = rows ?: run {
+        RowsPlaceholder()
+        return
+    }
 
     if (shown.size <= 1 && shown.firstOrNull()?.items.isNullOrEmpty()) {
         CenteredMessage(S.nothingFound, S.nothingFoundHint)

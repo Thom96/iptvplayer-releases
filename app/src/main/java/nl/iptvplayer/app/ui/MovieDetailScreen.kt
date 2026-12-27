@@ -49,6 +49,8 @@ import nl.iptvplayer.app.AppViewModel
 import nl.iptvplayer.app.data.MediaItem
 import nl.iptvplayer.app.data.MovieInfo
 import nl.iptvplayer.app.data.withTmdb
+import nl.iptvplayer.app.i18n.formatRating
+import nl.iptvplayer.app.i18n.META_SEPARATOR
 
 /** Movie detail in the same layout as series detail: image on the right, title, details and buttons on the left. */
 @Composable
@@ -163,7 +165,7 @@ internal fun DetailHeader(
             if (rating != null) {
                 Icon(Icons.Filled.Star, null, Modifier.size(16.dp), tint = Palette.accent)
                 Text(
-                    "%.1f".format(appLocale, rating),
+                    formatRating(rating),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = Palette.accent,
@@ -171,7 +173,7 @@ internal fun DetailHeader(
                 )
             }
             if (meta.isNotEmpty()) {
-                Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = Palette.textSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta.joinToString(META_SEPARATOR), style = MaterialTheme.typography.bodyMedium, color = Palette.textSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(12.dp))
