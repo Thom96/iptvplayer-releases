@@ -85,6 +85,21 @@ Brandbook en schermontwerpen staan in het Claude-artifact "Gallo — ontwerp". K
 hanenkamrood `#BC3E2E` alleen voor LIVE en de kam in het logo. Koppen in Young Serif, tekst in Outfit. Focus is
 overal een champagne rand van 3 dp.
 
+### Impeccable (designskill)
+
+In `.claude/skills/impeccable/` staat de designskill Impeccable (pbakaus/impeccable, Apache 2.0). Gebruik hem bij
+ontwerpwerk: `/impeccable critique` of `audit` om schermen na te kijken, `polish`, `layout`, `typeset`, `colorize`
+enzovoort om ze te verbeteren. Zonder argument toont hij een menu.
+
+- Gallo is een tv-app: bij de Android-app gelden de tv-regels boven die uit Impeccable (Material voor telefoons).
+  Bediening met de afstandsbediening (D-pad), de champagne focusrand, het doelscherm van 960×540 dp en de kleuren en
+  lettertypes hierboven blijven leidend. Bekijk de app via schermafbeeldingen uit de demomodus.
+- De website in `web/` kan Impeccable direct nakijken en aanpassen.
+- Het hulpprogramma van Impeccable (`scripts/impeccable`) haalt bij de eerste keer een gecontroleerd programmabestand
+  van GitHub. Lukt dat niet, dan leest de skill de projectbestanden zelf; dat is genoeg.
+- Bijwerken: kopieer `.claude/skills/impeccable/` opnieuw uit de nieuwste versie van pbakaus/impeccable (laat
+  `LICENSE` en `NOTICE.md` staan).
+
 ## Branchnamen
 
 Werk komt op GitHub meteen onder een korte Engelse naam die bij de vraag past, in de vorm

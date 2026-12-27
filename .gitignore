@@ -7,3 +7,8 @@ local.properties
 *.apk
 release.jks
 keystore.properties
+
+# Impeccable design skill: engine binaries and local state are fetched per machine, never tracked
+.claude/skills/impeccable/scripts/bin/
+.claude/skills/impeccable/scripts/.impeccable/
+.claude/skills/impeccable/scripts/config.json
