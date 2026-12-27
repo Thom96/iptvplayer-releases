@@ -70,6 +70,8 @@ import nl.iptvplayer.app.AppViewModel
 import nl.iptvplayer.app.data.ItemDetails
 import nl.iptvplayer.app.data.Kind
 import nl.iptvplayer.app.data.MediaItem
+import nl.iptvplayer.app.i18n.formatRating
+import nl.iptvplayer.app.i18n.META_SEPARATOR
 
 private val CARD_HEIGHT = 192.dp
 private val ROW_PADDING = 8.dp
@@ -280,10 +282,10 @@ private fun InfoPanel(item: MediaItem, details: ItemDetails?) {
         details?.genre?.split(',', '/')?.take(2)?.joinToString(", ") { it.trim() }?.takeIf { it.isNotBlank() },
         (details?.year ?: item.year)?.toString(),
         details?.durationSecs?.let(::formatDuration),
-        (details?.rating ?: item.rating.takeIf { it > 0 })?.let { "★ %.1f".format(it) },
+        (details?.rating ?: item.rating.takeIf { it > 0 })?.let { "★ " + formatRating(it) },
     )
     Column(Modifier.padding(start = 56.dp, end = 56.dp, top = 6.dp, bottom = 4.dp).fillMaxWidth(0.62f)) {
-        Text(meta.joinToString("  •  "), style = MaterialTheme.typography.titleSmall)
+        Text(meta.joinToString(META_SEPARATOR), style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(6.dp))
         Text(
             when {

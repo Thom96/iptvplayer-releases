@@ -477,29 +477,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             },
     ) {
         if (!guideMode && !fullscreen) {
-            // The picture fills the tab; a dark shade on the left keeps the lists readable.
-            val reach by animateFloatAsState(if (catOpen) 0.9f else 0.62f, label = "shade")
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0f to Palette.background.copy(alpha = 0.96f),
-                        reach * 0.62f to Palette.background.copy(alpha = 0.9f),
-                        reach to Color.Transparent,
-                    ),
-                ),
-            )
-            // A soft shade in the bottom right corner for the info over the picture.
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(Palette.background.copy(alpha = 0.85f), Color.Transparent),
-                            center = Offset(size.width, size.height),
-                            radius = size.width * 0.45f,
-                        ),
-                    )
-                },
-            )
+            LiveBackdrop(catOpen)
             val info = focused ?: playing
             if (info != null && !catOpen) {
                 NowInfo(vm, info, isLive = info.key == playingKey, now = now, modifier = Modifier.align(Alignment.BottomEnd))
@@ -565,15 +543,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             )
         } else {
         // Where you are, e.g. "Netherlands › Sport · 12 channels".
-        Row(Modifier.padding(start = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(breadcrumb, style = MaterialTheme.typography.titleSmall, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                "  ·  ${S.channelCount(formatCount(channels.size))}",
-                style = MaterialTheme.typography.bodySmall,
-                color = Palette.textMuted,
-                maxLines = 1,
-            )
-        }
+        LiveBreadcrumb(breadcrumb, channels.size)
         Row(
             Modifier
                 .weight(1f)
@@ -707,12 +677,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             }
         }
         if (!catOpen) {
-            Text(
-                "◀  ${S.categories}",
-                style = MaterialTheme.typography.labelMedium,
-                color = Palette.textMuted,
-                modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 14.dp),
-            )
+            CategoriesKeyHint()
         }
         }
         }

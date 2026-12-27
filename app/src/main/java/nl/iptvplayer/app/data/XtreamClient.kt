@@ -489,13 +489,35 @@ class XtreamClient(
 
     private fun request(url: HttpUrl) = Request.Builder().url(url).build()
 
-    private fun getString(url: HttpUrl): String =
+    /**
+     * Fetches [url] as text. A dropped connection or a server hiccup (5xx, 429) is tried again twice, after half a
+     * second and after a second, before it counts as an error: IPTV servers often stumble for a moment. A wrong
+     * login or another 4xx answer is final right away.
+     */
+    private fun getString(url: HttpUrl): String {
+        var attempt = 0
+        while (true) {
+            try {
+                return getStringOnce(url)
+            } catch (e: IOException) {
+                if (e is AuthException || (e is HttpStatusException && !e.retryable) || attempt >= RETRIES) throw e
+            }
+            Thread.sleep(RETRY_DELAY_MS shl attempt)
+            attempt++
+        }
+    }
+
+    private fun getStringOnce(url: HttpUrl): String =
         http.newCall(request(url)).execute().use { resp ->
             // Some providers use their own codes (511/513) for an invalid login.
             if (resp.code in AUTH_ERROR_CODES) throw AuthException(S.wrongCredentials)
-            if (!resp.isSuccessful) throw IOException(S.serverError(resp.code))
+            if (!resp.isSuccessful) throw HttpStatusException(resp.code, S.serverError(resp.code))
             resp.body?.string() ?: ""
         }
+
+    private class HttpStatusException(code: Int, message: String) : IOException(message) {
+        val retryable = code >= 500 || code == 429
+    }
 
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
@@ -507,6 +529,8 @@ class XtreamClient(
         const val DEMO_SERVER = "http://demo"
 
         private val AUTH_ERROR_CODES = setOf(401, 403, 511, 512, 513)
+        private const val RETRIES = 2
+        private const val RETRY_DELAY_MS = 500L
         private const val INDEX_VERSION = 4
 
         private val LIST_ACTIONS = listOf(

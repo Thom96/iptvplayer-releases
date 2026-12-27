@@ -38,6 +38,12 @@ val S: Strings get() = I18n.language.strings
 /** Locale voor datums, getallen en taalnamen. */
 val appLocale: Locale get() = I18n.language.locale
 
+/** A rating as the app's language writes it: "8,7" in Dutch, "8.7" in English. */
+fun formatRating(rating: Double): String = String.format(appLocale, "%.1f", rating)
+
+/** Separator between details such as year, duration and genre. */
+const val META_SEPARATOR = "  ·  "
+
 /**
  * Alle teksten van de interface. Elke taal is een `object` dat deze klasse invult.
  * Teksten met een getal of naam erin zijn functies.
