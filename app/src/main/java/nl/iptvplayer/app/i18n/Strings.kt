@@ -145,6 +145,7 @@ abstract class Strings {
     abstract val sortRating: String
     abstract val sortYear: String
     abstract val allChannels: String
+    abstract val categories: String
     abstract val all: String
     abstract fun channelCount(n: String): String
     abstract fun titleCount(n: String): String

@@ -40,7 +40,7 @@ internal object DemoData {
         listOf("NL | Netflix", "NL | HBO Max", "EN | Disney+", "EN | Apple TV+", "EN | Documentaires").mapIndexed { i, n -> Category("${13 + i}", n) }
     private val demoGenres = listOf("Drama", "Comedy", "Crime, Drama", "Action & Adventure", "Sci-Fi & Fantasy", "Mystery, Drama", "Documentary")
     private const val PER_EXTRA_CATEGORY = 30
-    val liveCategories = listOf(Category("21", "Nederland"), Category("22", "Sport"), Category("23", "Buitenland"))
+    val liveCategories = listOf(Category("21", "NL | Algemeen"), Category("22", "NL | Sport"), Category("23", "UK | Algemeen"))
 
     fun library(): Library {
         val now = System.currentTimeMillis() / 1000

@@ -94,6 +94,7 @@ object De : Strings() {
     override val sortRating = "Bewertung"
     override val sortYear = "Jahr"
     override val allChannels = "Alle Sender"
+    override val categories = "Kategorien"
     override val all = "Alle"
     override fun channelCount(n: String) = "$n Sender"
     override fun titleCount(n: String) = "$n Titel"

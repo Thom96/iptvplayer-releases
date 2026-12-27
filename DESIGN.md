@@ -45,6 +45,10 @@ banner (`drawable-nodpi/banner.png`) is the wordmark on the ground.
 - **Side rail**: icons only on the ground; on focus it widens over the content as a dark panel with labels.
 - **Cards**: 12 dp corners, focus = warm white ring and 5% scale. Progress as an inset rounded bar over a shade.
 - **Buttons**: pills; primary warm white, secondary light surface; focus = warm white and 8% larger.
+- **Live TV**: the channel that is on fills the tab; the channel list lies on the left over a shade, with
+  what's on now and the time bar per channel, and the channel with its programme in the bottom right corner.
+  Left opens the categories in two columns: Favourites, Recent, All and countries first, then the
+  categories of that country ("NL | Sport" becomes Netherlands › Sport, see `data/LiveGroups.kt`).
 - **Loading**: the mark above a thin gold bar; it nods once when everything is in.
 
 ## Checking
