@@ -78,7 +78,10 @@ class LoadingRoosterTest {
     fun waitsWhileStillLoading() {
         var calls = 0
         show(AppState.Loading("", 0.3f, quick = true, finished = false)) { calls++ }
-        rule.mainClock.advanceTimeBy(3_000)
+        rule.mainClock.advanceTimeBy(1_000)
+        snapshot("quick-early") // logo only
+        rule.mainClock.advanceTimeBy(2_000)
+        snapshot("quick-slow") // the bar has faded in
         assertEquals("not done while still loading", 0, calls)
     }
 

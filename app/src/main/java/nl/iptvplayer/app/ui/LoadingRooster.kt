@@ -42,7 +42,8 @@ import nl.iptvplayer.app.R
  * Loading indicator with the Gallo wordmark, whose o is a rooster's head, above a thin bar that follows [progress]
  * (0..1). Once everything is in, the bar fills up and the o (the rooster) gives one short nod.
  *
- * With [quick] (fast start from the saved lists) there is no bar, only the nod. [onFinished] fires once as soon
+ * With [quick] (fast start from the saved lists) the o nods right away, and the bar only fades in when the start
+ * takes longer than [QUICK_BAR_AFTER_MS], so a fast start stays calm. [onFinished] fires once as soon
  * as loading is done ([finished]) and the nod is over; then the loading screen may go away.
  */
 @Composable
@@ -92,22 +93,30 @@ fun LoadingRooster(
                     },
             )
         }
-        if (!quick) {
-            // A soft light runs over the filled part while loading, so the bar never looks frozen.
+        // Quick start: the bar keeps its place (so the logo doesn't jump) and fades in only if the start takes a while.
+        val barAlpha = remember { Animatable(if (quick) 0f else 1f) }
+        if (quick) LaunchedEffect(Unit) {
+            delay(QUICK_BAR_AFTER_MS)
+            if (!done) barAlpha.animateTo(1f, tween(BAR_FADE_MS))
+        }
+        run {
+            // A soft light runs over the filled part while loading, so the bar never looks frozen. On a quick start
+            // it runs over the whole bar: reading the saved lists reports little progress.
             val glint by rememberInfiniteTransition(label = "glint").animateFloat(
                 initialValue = -0.3f,
                 targetValue = 1.3f,
                 animationSpec = infiniteRepeatable(tween(GLINT_MS, easing = LinearEasing)),
                 label = "glint",
             )
-            Canvas(Modifier.width(BAR_WIDTH.dp).height(5.dp)) {
+            Canvas(Modifier.width(BAR_WIDTH.dp).height(5.dp).graphicsLayer { alpha = barAlpha.value }) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(Palette.surfaceFocused, cornerRadius = r)
                 val filled = size.width * bar.value
-                if (filled > 0f) {
-                    drawRoundRect(Palette.accent, Offset.Zero, Size(filled, size.height), r)
+                if (filled > 0f) drawRoundRect(Palette.accent, Offset.Zero, Size(filled, size.height), r)
+                val glintWidth = if (quick) size.width else filled
+                if (glintWidth > 0f) {
                     if (!finished) {
-                        val x = filled * glint
+                        val x = glintWidth * glint
                         drawRoundRect(
                             Brush.horizontalGradient(
                                 listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
@@ -115,7 +124,7 @@ fun LoadingRooster(
                                 endX = x + 40.dp.toPx(),
                             ),
                             Offset.Zero,
-                            Size(filled, size.height),
+                            Size(glintWidth, size.height),
                             r,
                         )
                     }
@@ -132,3 +141,6 @@ private const val BAR_STEP_MS = 400
 private const val BAR_FINISH_MS = 700
 private const val NOD_MS = 600
 private const val QUICK_PAUSE_MS = 250L
+/** A quick start that takes longer than this shows the bar after all. */
+private const val QUICK_BAR_AFTER_MS = 1_500L
+private const val BAR_FADE_MS = 400
