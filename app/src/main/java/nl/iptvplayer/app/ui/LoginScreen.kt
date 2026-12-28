@@ -194,14 +194,6 @@ fun LoadingScreen(state: AppState.Loading, onRoosterDone: () -> Unit = {}) {
                 color = Palette.textMuted,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(28.dp))
-            Text(
-                S.firstLoadHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.textMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 560.dp),
-            )
         }
     }
 }

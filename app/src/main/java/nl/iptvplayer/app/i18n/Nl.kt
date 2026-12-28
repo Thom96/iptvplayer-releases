@@ -56,7 +56,6 @@ object Nl : Strings() {
     override val password = "Wachtwoord"
     override val loggingIn = "Bezig met inloggen…"
     override val login = "Inloggen"
-    override val firstLoadHint = "De eerste keer haalt Gallo de hele lijst op, dat kan een paar minuten duren. Daarna start Gallo binnen een paar seconden."
     override val loadStepPrepare = "Klaarzetten"
     override fun fetchedMegabytes(mb: String) = "$mb MB opgehaald"
     override val cannotConnect = "Kan niet verbinden"

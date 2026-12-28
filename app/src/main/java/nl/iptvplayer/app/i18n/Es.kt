@@ -56,7 +56,6 @@ object Es : Strings() {
     override val password = "Contraseña"
     override val loggingIn = "Iniciando sesión…"
     override val login = "Iniciar sesión"
-    override val firstLoadHint = "La primera vez Gallo descarga la lista completa; puede tardar unos minutos. Después arranca en pocos segundos."
     override val loadStepPrepare = "Preparando"
     override fun fetchedMegabytes(mb: String) = "$mb MB descargados"
     override val cannotConnect = "No se puede conectar"

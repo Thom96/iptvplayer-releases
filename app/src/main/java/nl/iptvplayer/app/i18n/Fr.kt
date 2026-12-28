@@ -56,7 +56,6 @@ object Fr : Strings() {
     override val password = "Mot de passe"
     override val loggingIn = "Connexion en cours…"
     override val login = "Se connecter"
-    override val firstLoadHint = "La première fois, Gallo télécharge toute la liste ; cela peut prendre quelques minutes. Ensuite, il démarre en quelques secondes."
     override val loadStepPrepare = "Préparation"
     override fun fetchedMegabytes(mb: String) = "$mb Mo téléchargés"
     override val cannotConnect = "Connexion impossible"
