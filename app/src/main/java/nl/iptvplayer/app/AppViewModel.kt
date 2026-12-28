@@ -26,6 +26,7 @@ import nl.iptvplayer.app.data.ItemDetails
 import nl.iptvplayer.app.data.UpdateInfo
 import nl.iptvplayer.app.data.Updater
 import nl.iptvplayer.app.data.EpgEntry
+import nl.iptvplayer.app.data.LoadStep
 import nl.iptvplayer.app.data.AccountInfo
 import nl.iptvplayer.app.data.AuthException
 import nl.iptvplayer.app.data.Credentials
@@ -62,6 +63,10 @@ sealed interface AppState {
         val progress: Float = 0f,
         val quick: Boolean = false,
         val finished: Boolean = false,
+        /** Steps with a tick on the first load; null before the lists start (connecting). */
+        val stepsDone: Set<LoadStep>? = null,
+        /** Megabytes fetched so far, for the counter; 0 when nothing is being downloaded. */
+        val bytes: Long = 0,
     ) : AppState
     data class Failed(val message: String) : AppState
     data object Ready : AppState
@@ -409,18 +414,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadLibrary(c: XtreamClient, forceDownload: Boolean) {
         val quick = !forceDownload && c.hasCache
         roosterDone = CompletableDeferred()
-        state = AppState.Loading(S.loading, quick = quick)
+        state = AppState.Loading(S.loading, quick = quick, stepsDone = emptySet())
         setLibrary(
-            c.loadLibrary(forceDownload) { msg, fraction ->
+            c.loadLibrary(forceDownload) { p ->
                 // From background threads; progress only goes up, even when steps finish at the same time.
                 synchronized(this) {
                     val shown = (state as? AppState.Loading)?.progress ?: 0f
-                    state = AppState.Loading(msg, maxOf(shown, fraction), quick)
+                    state = AppState.Loading(
+                        p.message, maxOf(shown, p.fraction), quick,
+                        stepsDone = p.done, bytes = if (p.downloading) p.bytes else 0,
+                    )
                 }
             },
         )
         // Let the rooster finish its loading screen, but never keep the user waiting long.
-        state = AppState.Loading(S.loading, 1f, quick, finished = true)
+        val fetched = (state as? AppState.Loading)?.bytes ?: 0
+        state = AppState.Loading(S.loading, 1f, quick, finished = true, stepsDone = LoadStep.entries.toSet(), bytes = fetched)
         withTimeoutOrNull(if (quick) QUICK_FINISH_MAX_MS else FULL_FINISH_MAX_MS) { roosterDone.await() }
         state = AppState.Ready
     }

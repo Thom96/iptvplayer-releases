@@ -5,6 +5,11 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,16 +93,40 @@ fun LoadingRooster(
             )
         }
         if (!quick) {
-            Canvas(Modifier.width(BAR_WIDTH.dp).height(4.dp)) {
+            // A soft light runs over the filled part while loading, so the bar never looks frozen.
+            val glint by rememberInfiniteTransition(label = "glint").animateFloat(
+                initialValue = -0.3f,
+                targetValue = 1.3f,
+                animationSpec = infiniteRepeatable(tween(GLINT_MS, easing = LinearEasing)),
+                label = "glint",
+            )
+            Canvas(Modifier.width(BAR_WIDTH.dp).height(5.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(Palette.surfaceFocused, cornerRadius = r)
-                if (bar.value > 0f) drawRoundRect(Palette.accent, Offset.Zero, Size(size.width * bar.value, size.height), r)
+                val filled = size.width * bar.value
+                if (filled > 0f) {
+                    drawRoundRect(Palette.accent, Offset.Zero, Size(filled, size.height), r)
+                    if (!finished) {
+                        val x = filled * glint
+                        drawRoundRect(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                                startX = x - 40.dp.toPx(),
+                                endX = x + 40.dp.toPx(),
+                            ),
+                            Offset.Zero,
+                            Size(filled, size.height),
+                            r,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-private const val BAR_WIDTH = 280
+private const val BAR_WIDTH = 300
+private const val GLINT_MS = 1600
 private const val WORDMARK_WIDTH = 220f
 private const val BAR_STEP_MS = 400
 private const val BAR_FINISH_MS = 700

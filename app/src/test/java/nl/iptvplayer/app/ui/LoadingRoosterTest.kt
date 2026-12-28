@@ -7,6 +7,7 @@ import nl.iptvplayer.app.AppState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.ui.test.onNodeWithText
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -79,5 +80,19 @@ class LoadingRoosterTest {
         show(AppState.Loading("", 0.3f, quick = true, finished = false)) { calls++ }
         rule.mainClock.advanceTimeBy(3_000)
         assertEquals("not done while still loading", 0, calls)
+    }
+
+    @Test
+    fun firstLoadShowsStepsAndCounter() {
+        show(
+            AppState.Loading(
+                "", 0.4f, quick = false,
+                stepsDone = setOf(nl.iptvplayer.app.data.LoadStep.CHANNELS), bytes = 18_400_000,
+            ),
+        ) {}
+        rule.mainClock.advanceTimeBy(1_200)
+        snapshot("first-load")
+        rule.onNodeWithText(nl.iptvplayer.app.i18n.S.fetchedMegabytes(formatMegabytes(18_400_000))).assertExists()
+        rule.onNodeWithText(nl.iptvplayer.app.i18n.S.loadStepPrepare).assertExists()
     }
 }
