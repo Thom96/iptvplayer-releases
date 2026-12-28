@@ -238,44 +238,42 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
 
     private fun setProgress(list: List<Progress>) {
         _progress.value = list
-        val arr = JSONArray()
-        list.forEach { p ->
-            arr.put(JSONObject().apply {
-                put("key", p.key)
-                put("title", p.title)
-                p.subtitle?.let { put("subtitle", it) }
-                p.image?.let { put("image", it) }
-                p.ext?.let { put("ext", it) }
-                p.seriesId?.let { put("seriesId", it) }
-                put("position", p.positionMs)
-                put("duration", p.durationMs)
-                put("updated", p.updatedAt)
-            })
-        }
-        profilePrefs.edit().putString("progress", arr.toString()).apply()
+        profilePrefs.edit().putString("progress", JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()).apply()
     }
 
-    private fun loadProgress(): List<Progress> {
-        val arr = try {
-            JSONArray(profilePrefs.getString("progress", "[]"))
-        } catch (e: Exception) {
-            return emptyList()
-        }
-        return (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            Progress(
-                key = o.optString("key"),
-                title = o.optString("title"),
-                subtitle = o.optString("subtitle").ifEmpty { null },
-                image = o.optString("image").ifEmpty { null },
-                ext = o.optString("ext").ifEmpty { null },
-                seriesId = if (o.has("seriesId")) o.optInt("seriesId") else null,
-                positionMs = o.optLong("position"),
-                durationMs = o.optLong("duration"),
-                updatedAt = o.optLong("updated"),
-            )
-        }
+    private fun loadProgress(): List<Progress> = readProgress(profilePrefs)
+
+    private fun readProgress(p: android.content.SharedPreferences): List<Progress> =
+        runCatching { JSONArray(p.getString("progress", "[]")) }.getOrNull().objects().mapNotNull(::progressFromJson)
+
+    private fun prefsOf(id: String) =
+        if (id == Profile.MAIN) prefs else context.getSharedPreferences("iptv_profile_$id", Context.MODE_PRIVATE)
+
+    // ---------- Sharing between TVs (see WatchSync) ----------
+
+    /** What profile [id] has watched and kept, also when it isn't the active profile. */
+    fun profileData(id: String): ProfileData {
+        val p = prefsOf(id)
+        return ProfileData(
+            progress = readProgress(p),
+            favorites = p.getStringSet("favorites", emptySet())!!.toSet(),
+            watched = p.getStringSet("watched", emptySet())!!.toSet(),
+            recentLive = (p.getString("recentLive", "") ?: "").split(',').filter { it.isNotEmpty() },
+        )
     }
+
+    /** Replaces what profile [id] has watched and kept (from another TV); [refresh] shows it for the active profile. */
+    fun writeProfileData(id: String, data: ProfileData) {
+        prefsOf(id).edit()
+            .putString("progress", JSONArray().apply { data.progress.forEach { put(it.toJson()) } }.toString())
+            .putStringSet("favorites", data.favorites)
+            .putStringSet("watched", data.watched)
+            .putString("recentLive", data.recentLive.joinToString(","))
+            .apply()
+    }
+
+    /** Reloads the lists of the active profile after [writeProfileData]. */
+    fun refresh(activeId: String) = useProfile(activeId)
 
     private companion object {
         const val MAX_PROGRESS = 40

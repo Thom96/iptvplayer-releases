@@ -75,6 +75,9 @@ De app is gratis: er is geen activatie, proefperiode of admin panel meer.
 
 - `/api/meta` (GET): film- en seriegegevens van TMDB voor de detailschermen (sleutel in `TMDB_API_KEY` of
   `TMDB_READ_TOKEN`), per titel een week bewaard in `meta_cache`.
+- `/api/sync` (GET/PUT): profielen, "Verder kijken", favorieten en recente zenders, gedeeld tussen de tv's van één
+  IPTV-account (tabel `sync_state`). De app stuurt geen inloggegevens, alleen een SHA-256-sleutel die daaruit is
+  berekend (`WatchSync.accountKey`); de server bewaart daar nog een hash van. Samenvoegen gebeurt in de app (`SyncMerge`).
 - Tabellen worden bij de eerste aanvraag zelf aangemaakt (`web/lib/db.ts`).
 - Controleren: `cd web && npm ci && npx next build`.
 
