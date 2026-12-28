@@ -4,6 +4,7 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import nl.iptvplayer.app.data.ProfileStore
+import nl.iptvplayer.app.data.WatchSync
 import nl.iptvplayer.app.data.IntroDb
 import nl.iptvplayer.app.data.MetadataClient
 import nl.iptvplayer.app.data.Storage
@@ -29,6 +30,9 @@ class App : Application(), ImageLoaderFactory {
 
     /** Opens on the profile that was used last; the profile picker can switch at start. */
     val storage: Storage by lazy { Storage(this).also { it.useProfile(profiles.activeId) } }
+
+    /** Shares profiles and what was watched between the TVs of one account, through the Gallo server. */
+    val watchSync: WatchSync by lazy { WatchSync(this, http, storage, profiles) }
 
     /** Intro and credits times for the skip buttons. */
     val introDb: IntroDb by lazy { IntroDb(http) }

@@ -24,6 +24,14 @@ const SCHEMA = [
      data          TEXT,
      fetched_at    TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
+  // Watch data shared between the TVs of one IPTV account (see app/api/sync). account = SHA-256 of the key
+  // the app sends, so the stored rows can't be used to read or write anyone's data.
+  `CREATE TABLE IF NOT EXISTS sync_state (
+     account       TEXT PRIMARY KEY,
+     version       INTEGER NOT NULL,
+     data          TEXT NOT NULL,
+     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
 ];
 
 async function ensureSchema(): Promise<void> {

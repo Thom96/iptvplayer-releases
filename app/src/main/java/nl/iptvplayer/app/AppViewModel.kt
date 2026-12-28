@@ -15,6 +15,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -120,6 +121,53 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         languageChosen = true
     }
 
+    // ---------- Sharing between TVs ----------
+
+    /** Profiles were added, changed or removed here, or the PIN changed: share it. */
+    private val profileEdits = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var syncJob: kotlinx.coroutines.Job? = null
+    private var pendingSync: kotlinx.coroutines.Job? = null
+    private var pendingSyncAt = 0L
+
+    /** Shares in [delayMs], unless a share is already planned sooner. */
+    private fun scheduleSync(delayMs: Long) {
+        val at = System.currentTimeMillis() + delayMs
+        if (pendingSync?.isActive == true && pendingSyncAt <= at) return
+        pendingSync?.cancel()
+        pendingSyncAt = at
+        pendingSync = viewModelScope.launch {
+            kotlinx.coroutines.delay(delayMs)
+            syncWatchData(onlyIfChanged = true)
+        }
+    }
+
+    /**
+     * Brings this TV in line with the others on the same account (see [nl.iptvplayer.app.data.WatchSync]). Quietly
+     * does nothing without a connection: the next start, return to the app or change tries again.
+     */
+    fun syncWatchData(onlyIfChanged: Boolean = false) {
+        val creds = storage.credentials ?: return
+        if (creds.server == XtreamClient.DEMO_SERVER) return // demo mode shares nothing
+        if (syncJob?.isActive == true) return
+        if (onlyIfChanged && !app.watchSync.hasChanges(creds)) return
+        syncJob = viewModelScope.launch {
+            val result = runCatching { app.watchSync.sync(creds) }
+            if (result.getOrDefault(false)) onSyncedFromElsewhere()
+            // Changed here while this share was on its way: share that too.
+            if (result.isSuccess && app.watchSync.hasChanges(creds)) scheduleSync(SYNC_DELAY_MS)
+        }
+    }
+
+    /** Something from another TV was applied: show the profiles and lists as they are now. */
+    private fun onSyncedFromElsewhere() {
+        val before = activeProfile
+        profiles = profileStore.profiles
+        hasPin = profileStore.hasPin
+        activeProfile = profileStore.active
+        if (!profileChosen && profiles.size > 1 && profileScreen == null) profileScreen = ProfileMode.PICK
+        if (activeProfile != before) refilter()
+    }
+
     // ---------- Profiles and parental control ----------
 
     private val profileStore get() = app.profiles
@@ -168,6 +216,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             activeProfile = profileStore.active
             refilter()
         }
+        profileEdits.tryEmit(Unit)
     }
 
     fun deleteProfile(id: String) {
@@ -179,6 +228,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         profileStore.delete(id)
         storage.deleteProfileData(id)
         profiles = profileStore.profiles
+        profileEdits.tryEmit(Unit)
     }
 
     fun newProfileId() = profileStore.newId()
@@ -189,6 +239,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setPin(pin: String?) {
         profileStore.setPin(pin)
         hasPin = profileStore.hasPin
+        profileEdits.tryEmit(Unit)
     }
 
     /** "Forgot PIN": the password of the subscription proves it's the owner. */
@@ -352,6 +403,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         storage.credentials?.let { connect(it) }
+        // Share changes with the other TVs a few seconds after they happen; the position while watching (saved
+        // every 10 seconds) at most once a minute. Leaving the player shares right away (onAppResumed).
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.merge(storage.favorites, storage.watched, storage.recentLive)
+                .drop(3) // the current values on start
+                .collect { scheduleSync(SYNC_DELAY_MS) }
+        }
+        viewModelScope.launch { profileEdits.collect { scheduleSync(SYNC_DELAY_MS) } }
+        viewModelScope.launch { storage.progress.drop(1).collect { scheduleSync(SYNC_PROGRESS_DELAY_MS) } }
         // At startup, wait a bit and then check in the background whether there is an update.
         viewModelScope.launch {
             kotlinx.coroutines.delay(8_000)
@@ -432,6 +492,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         state = AppState.Loading(S.loading, 1f, quick, finished = true, stepsDone = LoadStep.entries.toSet(), bytes = fetched)
         withTimeoutOrNull(if (quick) QUICK_FINISH_MAX_MS else FULL_FINISH_MAX_MS) { roosterDone.await() }
         state = AppState.Ready
+        syncWatchData()
     }
 
     private suspend fun setLibrary(full: Library) {
@@ -485,6 +546,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * refresh old lists in the background and check for updates now and then.
      */
     fun onAppResumed() {
+        if (state == AppState.Ready) syncWatchData()
         val c = client
         if (state == AppState.Ready && c != null && c.cacheAgeMs > CACHE_MAX_AGE_MS) refreshInBackground()
         if (lastUpdateCheck != 0L && System.currentTimeMillis() - lastUpdateCheck > UPDATE_CHECK_INTERVAL_MS) {
@@ -713,6 +775,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         /** Number of channels whose guide the TV guide screen keeps in memory. */
+        /** Wait after a change before sharing it, so a burst of changes goes in one go. */
+        private const val SYNC_DELAY_MS = 5_000L
+        private const val SYNC_PROGRESS_DELAY_MS = 60_000L
         const val CACHE_MAX_AGE_MS = 12 * 60 * 60 * 1000L
         /** Check for updates at most this often when coming back to the app. */
         const val UPDATE_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L

@@ -87,40 +87,33 @@ class ProfileStore(context: Context) {
     private fun hash(salt: String, pin: String): String =
         MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
 
+    // ---------- Sharing between TVs (see WatchSync) ----------
+
+    val pin: PinData?
+        get() {
+            val salt = prefs.getString("pinSalt", null) ?: return null
+            val hash = prefs.getString("pinHash", null) ?: return null
+            return PinData(salt, hash)
+        }
+
+    /** Takes over the profiles and PIN from another TV. The chosen profile stays if it still exists. */
+    fun replaceAll(list: List<Profile>, pin: PinData?) {
+        store(if (list.none { it.id == Profile.MAIN }) listOf(Profile(Profile.MAIN, "", 0)) + list else list)
+        prefs.edit().apply {
+            if (pin == null) remove("pinHash").remove("pinSalt") else putString("pinSalt", pin.salt).putString("pinHash", pin.hash)
+        }.apply()
+    }
+
     // ---------- Storage ----------
 
     private fun store(list: List<Profile>) {
         profiles = list
-        val arr = JSONArray()
-        list.forEach { p ->
-            arr.put(JSONObject().apply {
-                put("id", p.id)
-                put("name", p.name)
-                put("color", p.color)
-                put("kid", p.kid)
-                put("locked", p.locked)
-                put("hidden", JSONArray(p.hidden.toList()))
-                put("shown", JSONArray(p.shown.toList()))
-            })
-        }
-        prefs.edit().putString("profiles", arr.toString()).apply()
+        prefs.edit().putString("profiles", JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()).apply()
     }
 
     private fun load(): List<Profile> {
         val arr = runCatching { JSONArray(prefs.getString("profiles", "[]")) }.getOrElse { JSONArray() }
-        fun JSONArray?.strings(): Set<String> = if (this == null) emptySet() else (0 until length()).map { getString(it) }.toSet()
-        val list = (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            Profile(
-                id = o.optString("id").ifEmpty { return@mapNotNull null },
-                name = o.optString("name"),
-                color = o.optInt("color"),
-                kid = o.optBoolean("kid"),
-                locked = o.optBoolean("locked"),
-                hidden = o.optJSONArray("hidden").strings(),
-                shown = o.optJSONArray("shown").strings(),
-            )
-        }
+        val list = arr.objects().mapNotNull(::profileFromJson)
         // Before profiles existed (or on a fresh install): one main profile with everything that was already there.
         return if (list.none { it.id == Profile.MAIN }) listOf(Profile(Profile.MAIN, "", 0)) + list else list
     }
