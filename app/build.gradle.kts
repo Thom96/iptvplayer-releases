@@ -66,6 +66,9 @@ android {
             it.systemProperty("scrollFrames", project.findProperty("frames")?.toString() ?: "")
             // DesignShotsTest: -Pshots=<dir> saves screenshots of the main screens.
             it.systemProperty("designShots", project.findProperty("shots")?.toString() ?: "")
+            // Robolectric downloads its Android jar during the tests. Maven Central often answers "429 Too Many
+            // Requests" to GitHub's runners, which failed Check and Publish; Google's mirror of it does not.
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
         }
     }
     buildFeatures {
