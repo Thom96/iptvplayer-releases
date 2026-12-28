@@ -1,5 +1,10 @@
 package nl.iptvplayer.app.player
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import androidx.tv.material3.LocalContentColor
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -177,62 +182,35 @@ internal fun NextEpisodePrompt(
     modifier: Modifier = Modifier,
 ) {
     val auto = countdownMs > 0
-    var elapsed by remember { mutableLongStateOf(0L) }
+    // 0 → 1 over the countdown, every frame; paused playback (or buffering) holds it.
+    val fill = remember { Animatable(0f) }
     var fired by remember { mutableStateOf(false) }
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { playFocus.requestSafely() }
     LaunchedEffect(counting) {
-        if (!auto) return@LaunchedEffect
-        while (counting && elapsed < countdownMs) {
-            delay(100)
-            elapsed += 100
-        }
+        if (!auto || !counting) return@LaunchedEffect
+        fill.animateTo(1f, tween(((1f - fill.value) * countdownMs).toInt(), easing = LinearEasing))
         // Only once: a restart of this effect (buffering) must not skip another episode.
-        if (elapsed >= countdownMs && !fired) {
+        if (!fired) {
             fired = true
             onPlay()
         }
     }
-    val seconds = ((countdownMs - elapsed + 999) / 1000).coerceAtLeast(0)
+    // Changes once a second, so only the number is redrawn; the fill itself runs in the drawing.
+    val seconds by remember { derivedStateOf { kotlin.math.ceil((1f - fill.value) * countdownMs / 1000f).toInt().coerceAtLeast(0) } }
+    val label = listOfNotNull(S.nextEpisode, next.subtitle).joinToString(" · ")
 
-    Column(modifier.width(380.dp), horizontalAlignment = Alignment.End) {
-        Surface(
+    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FillPill(
+            icon = Icons.Filled.PlayArrow,
+            text = label,
+            trailing = if (auto && counting) S.seconds(seconds) else null,
+            // Without a countdown nothing fills; the pill is then a normal button.
+            progress = { if (auto) fill.value else 0f },
             onClick = onPlay,
-            modifier = Modifier.fillMaxWidth().focusRequester(playFocus).tapToClick(onPlay),
-            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Palette.text,
-                contentColor = Palette.background,
-                focusedContainerColor = Palette.text,
-                focusedContentColor = Palette.background,
-            ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
-        ) {
-            Box {
-                // Fills up with gold during the countdown: that way you see when it starts by itself.
-                if (auto) {
-                    // matchParentSize ignores a width fraction, so the fill sits in its own full-size box.
-                    Box(Modifier.matchParentSize()) {
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth((elapsed.toFloat() / countdownMs).coerceIn(0f, 1f))
-                                .background(Palette.accent),
-                        )
-                    }
-                }
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.PlayArrow, null, Modifier.size(30.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(S.nextEpisode, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        next.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                    Text(if (auto && counting) S.seconds(seconds.toInt()) else "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+            keepFillWhenFocused = auto,
+            modifier = Modifier.focusRequester(playFocus),
+        )
         Pill(S.watchCredits, onClick = onDismiss)
     }
 }
@@ -240,17 +218,32 @@ internal fun NextEpisodePrompt(
 // ---------- Skip intro / recap ----------
 
 /**
- * "Skip intro" at the bottom right, during the intro or recap. With hidden controls, OK presses it
- * (then it looks focused); with visible controls it is a normal button.
- */
-/**
- * "Skip intro": a small dark pill that fills with warm white from left to right as [progress] goes 0 → 1 (the
- * time it stays); OK presses it while the controls are hidden. Focused it is fully warm white.
+ * "Skip intro" at the bottom right, during the intro or recap: a small dark pill that fills with warm white from
+ * left to right as [progress] goes 0 → 1 (the time it stays). OK presses it while the controls are hidden.
  */
 @Composable
-internal fun SkipButton(text: String, progress: Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SkipButton(text: String, progress: () -> Float, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    FillPill(Icons.Filled.SkipNext, text, trailing = null, progress = progress, onClick = onClick, modifier = modifier)
+
+/**
+ * Dark glass pill that fills with warm white from the left as [progress] goes 0 → 1, with dark text over the
+ * filled part. Focused it turns fully warm white, unless [keepFillWhenFocused]: then the fill keeps showing the
+ * time and the pill grows a little to show the focus.
+ */
+@Composable
+internal fun FillPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    trailing: String?,
+    /** Read while drawing only, so the fill runs smoothly without rebuilding the screen every frame. */
+    progress: () -> Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    keepFillWhenFocused: Boolean = false,
+) {
     val shape = RoundedCornerShape(50)
     var focused by remember { mutableStateOf(false) }
+    val showFill = !focused || keepFillWhenFocused
     Surface(
         onClick = onClick,
         modifier = modifier.onFocusChanged { focused = it.isFocused }.tapToClick(onClick),
@@ -258,33 +251,51 @@ internal fun SkipButton(text: String, progress: Float, onClick: () -> Unit, modi
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Palette.glass,
             contentColor = Palette.text,
-            focusedContainerColor = Palette.text,
-            focusedContentColor = Palette.background,
+            focusedContainerColor = if (keepFillWhenFocused) Palette.glass else Palette.text,
+            focusedContentColor = if (keepFillWhenFocused) Palette.text else Palette.background,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (keepFillWhenFocused) 1.06f else 1.03f),
     ) {
         Box {
-            SkipLabel(text, Modifier)
-            if (!focused) {
+            FillPillLabel(icon, text, trailing, Modifier)
+            if (showFill) {
                 // The filled part, growing from the left: warm white with dark text over the glass.
                 Box(
                     Modifier.matchParentSize().drawWithContent {
-                        clipRect(right = size.width * progress.coerceIn(0f, 1f)) {
+                        clipRect(right = size.width * progress().coerceIn(0f, 1f)) {
                             drawRect(Palette.text)
                             this@drawWithContent.drawContent()
                         }
                     },
-                ) { SkipLabel(text, Modifier, color = Palette.background) }
+                ) { FillPillLabel(icon, text, trailing, Modifier, color = Palette.background) }
             }
         }
     }
 }
 
 @Composable
-private fun SkipLabel(text: String, modifier: Modifier, color: Color = Color.Unspecified) {
+private fun FillPillLabel(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    trailing: String?,
+    modifier: Modifier,
+    color: Color = Color.Unspecified,
+) {
     Row(modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.SkipNext, null, Modifier.size(20.dp), tint = if (color == Color.Unspecified) LocalContentColor.current else color)
+        Icon(icon, null, Modifier.size(20.dp), tint = if (color == Color.Unspecified) LocalContentColor.current else color)
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 320.dp),
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(12.dp))
+            Text(trailing, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+        }
     }
 }
