@@ -393,7 +393,7 @@ fun PlayerControls(
             SkipButton(
                 text = if (skip.type == SegmentType.RECAP) S.skipRecap else S.skipIntro,
                 // Fills up while the controls are hidden (OK presses it); full when the controls show it again.
-                progress = if (skipTimedOut) 1f else 1f - skipLeft.value,
+                progress = { if (skipTimedOut) 1f else 1f - skipLeft.value },
                 onClick = { doSkip(); interaction++ },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = if (visible) 190.dp else 56.dp),
             )

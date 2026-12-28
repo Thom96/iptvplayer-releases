@@ -60,14 +60,15 @@ class PlayerShotsTest {
         }
     }
 
-    @Test fun skipIdle() { assumeTrue(shotDir != null); shot("p1-skip") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = 0f, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
-    @Test fun skipCountingDown() { assumeTrue(shotDir != null); shot("p1b-skip-half") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = 0.5f, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
+    @Test fun skipIdle() { assumeTrue(shotDir != null); shot("p1-skip") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = { 0f }, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
+    @Test fun skipCountingDown() { assumeTrue(shotDir != null); shot("p1b-skip-half") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = { 0.5f }, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
 
     @Test fun nextEpisode() {
         assumeTrue(shotDir != null)
+        rule.mainClock.autoAdvance = false // halfway through the countdown: 1.2 s of 2.4 s
         shot("p2-next") {
             Box(Modifier.fillMaxSize()) {
-                NextEpisodePrompt(episode, counting = true, countdownMs = 10_000, onPlay = {}, onDismiss = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp))
+                NextEpisodePrompt(episode, counting = true, countdownMs = 2_400, onPlay = {}, onDismiss = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp))
             }
         }
     }
