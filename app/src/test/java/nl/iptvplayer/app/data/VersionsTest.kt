@@ -59,4 +59,17 @@ class VersionsTest {
         assertEquals(listOf("NL", "FR", "DE", "EN"), choices.map { it.second })
         assertEquals(8, choices.first().first.id) // the version on screen stands for its language
     }
+
+    @Test
+    fun languageFilterRecognisesCommonCategoryStyles() {
+        val cats = listOf(
+            Category("1", "NL | Sport"), Category("2", "|NL| Films"), Category("3", "[BE] Algemeen"),
+            Category("4", "UK: News"), Category("5", "FR - Cinéma"), Category("6", "HD Kanalen"), Category("7", "Kids"),
+        )
+        val live = (1..7).map { MediaItem(kind = Kind.LIVE, id = it, name = "Channel $it", image = null, categoryId = "$it", added = 0, rating = 0.0, ext = null, year = null) }
+        val lib = Library(cats, emptyList(), emptyList(), live, emptyList(), emptyList(), 0)
+        assertEquals(mapOf("NL" to 2, "BE" to 1, "UK" to 1, "FR" to 1), lib.languageCounts.toMap())
+        // Only NL chosen: the NL categories and the ones without a language stay.
+        assertEquals(setOf("1", "2", "6", "7"), lib.filtered(setOf("NL")).liveCategories.map { it.id }.toSet())
+    }
 }
