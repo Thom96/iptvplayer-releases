@@ -111,6 +111,10 @@ abstract class Strings {
     abstract val loggingIn: String
     abstract val login: String
     abstract val firstLoadHint: String
+    /** First-load step after the downloads: processing the lists. */
+    abstract val loadStepPrepare: String
+    /** Counter on the first load; [mb] is already formatted ("18.4"). */
+    abstract fun fetchedMegabytes(mb: String): String
     abstract val cannotConnect: String
     abstract val otherLogin: String
     abstract val connecting: String

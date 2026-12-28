@@ -95,38 +95,36 @@ class XtreamClient(
      * Loads all categories and streams. With [forceDownload] = false, existing cache files are
      * used; otherwise everything is downloaded again.
      *
-     * [onProgress] gets a text and the share of the steps that are done (0..1): every downloaded list and
-     * every processed list counts as one step. Called from background threads.
+     * [onProgress] hears how far it is (see [LoadProgress]): while downloading every half megabyte or so, and
+     * after every list. Called from background threads.
      */
     suspend fun loadLibrary(
         forceDownload: Boolean,
-        onProgress: (message: String, fraction: Float) -> Unit = { _, _ -> },
+        onProgress: (LoadProgress) -> Unit = {},
     ): Library = coroutineScope {
         if (demo) return@coroutineScope DemoData.library()
         cacheDir.mkdirs()
         val downloading = forceDownload || !hasCache
-        val totalSteps = (if (downloading) 2 else 1) * LIST_ACTIONS.size
-        val doneSteps = AtomicInteger(0)
-        fun stepDone(message: String) = onProgress(message, doneSteps.incrementAndGet().toFloat() / totalSteps)
+        val tracker = LoadTracker(downloading, onProgress)
         if (downloading) {
-            onProgress(S.downloadingLists, 0f)
+            tracker.report(S.downloadingLists)
             LIST_ACTIONS.map { action ->
-                async(Dispatchers.IO) { download(action); stepDone(S.downloadingLists) }
+                async(Dispatchers.IO) { download(action) { tracker.addBytes(it) }; tracker.downloaded(action) }
             }.forEach { it.await() }
         }
         // Fast path: the already processed lists from index.bin, as long as it is newer than the JSON files.
         if (indexIsFresh()) {
             withContext(Dispatchers.IO) { runCatching { readIndex() }.getOrNull() }?.let { return@coroutineScope it }
         }
-        val indexing = S.indexing
-        onProgress(indexing, doneSteps.get().toFloat() / totalSteps)
+        tracker.report(S.indexing)
         val library = withContext(Dispatchers.Default) {
-            val liveCats = async { parseCategories(file("get_live_categories")).also { stepDone(indexing) } }
-            val vodCats = async { parseCategories(file("get_vod_categories")).also { stepDone(indexing) } }
-            val seriesCats = async { parseCategories(file("get_series_categories")).also { stepDone(indexing) } }
-            val live = async { parseItems(file("get_live_streams"), Kind.LIVE).also { stepDone(indexing) } }
-            val movies = async { parseItems(file("get_vod_streams"), Kind.MOVIE).also { stepDone(indexing) } }
-            val series = async { parseItems(file("get_series"), Kind.SERIES).also { stepDone(indexing) } }
+            fun <T> step(block: () -> T) = async { block().also { tracker.indexed() } }
+            val liveCats = step { parseCategories(file("get_live_categories")) }
+            val vodCats = step { parseCategories(file("get_vod_categories")) }
+            val seriesCats = step { parseCategories(file("get_series_categories")) }
+            val live = step { parseItems(file("get_live_streams"), Kind.LIVE) }
+            val movies = step { parseItems(file("get_vod_streams"), Kind.MOVIE) }
+            val series = step { parseItems(file("get_series"), Kind.SERIES) }
             Library(
                 liveCats.await(), vodCats.await(), seriesCats.await(),
                 live.await(), movies.await(), series.await(),
@@ -215,14 +213,24 @@ class XtreamClient(
             Library(cats[0], cats[1], cats[2], items[0], items[1], items[2], updatedAt)
         }
 
-    private fun download(action: String) {
+    private fun download(action: String, onBytes: (Int) -> Unit = {}) {
         val url = base.newBuilder().addQueryParameter("action", action).build()
         val target = file(action)
         val tmp = File(cacheDir, "$action.tmp")
         http.newCall(request(url)).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException(S.serverError(resp.code) + " ($action)")
             val body = resp.body ?: throw IOException(S.emptyResponse + " ($action)")
-            tmp.outputStream().use { out -> body.byteStream().copyTo(out) }
+            tmp.outputStream().use { out ->
+                body.byteStream().use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        onBytes(n)
+                    }
+                }
+            }
         }
         if (!tmp.renameTo(target)) {
             target.delete()
