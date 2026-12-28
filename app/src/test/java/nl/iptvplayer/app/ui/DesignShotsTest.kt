@@ -126,6 +126,9 @@ class DesignShotsTest {
         shot("04-home-new")
         press(Key.DirectionLeft)
         shot("05-rail-open")
+        // Back to one profile: the stored profile would otherwise show "Who's watching?" in later test classes.
+        rule.runOnUiThread { vm.deleteProfile("pA") }
+        rule.waitForIdle()
         press(Key.DirectionDown)
         press(Key.DirectionRight)
         shot("06-live")

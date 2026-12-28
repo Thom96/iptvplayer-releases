@@ -1,5 +1,8 @@
 package nl.iptvplayer.app.player
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import nl.iptvplayer.app.player.timeshift.LiveTimeshift
@@ -157,6 +160,15 @@ fun PlayerControls(
     var dismissedSkip by remember(index) { mutableStateOf<SegmentType?>(null) }
     val skip = if (isLive) null else skipActionAt(position, duration, segments, learned, item?.kind == Kind.EPISODE)
         ?.takeIf { it.type != dismissedSkip }
+    // The button fills up over SKIP_SHOW_MS of playback, then goes away; with the controls open it is there again.
+    var timedOutSkip by remember(index) { mutableStateOf<SegmentType?>(null) }
+    val skipLeft = remember(index, skip?.type) { Animatable(1f) }
+    LaunchedEffect(index, skip?.type, isPlaying) {
+        if (skip == null || skip.type == timedOutSkip || !isPlaying) return@LaunchedEffect
+        skipLeft.animateTo(0f, tween((skipLeft.value * SKIP_SHOW_MS).toInt(), easing = LinearEasing))
+        timedOutSkip = skip.type
+    }
+    val skipTimedOut = skip != null && skip.type == timedOutSkip
     fun doSkip() {
         val target = skip?.targetMs ?: return
         player.seekTo(target)
@@ -173,6 +185,7 @@ fun PlayerControls(
     // Series intro (Netflix style): when opening a series, first the info panel; the episode is already playing.
     var introVisible by remember { mutableStateOf(queue.intro != null) }
     var visible by remember { mutableStateOf(queue.intro == null) }
+    val skipShown = skip != null && (visible || !skipTimedOut)
     var interaction by remember { mutableIntStateOf(0) }
     var panel by remember { mutableStateOf(Panel.NONE) }
     val playFocus = remember { FocusRequester() }
@@ -268,14 +281,14 @@ fun PlayerControls(
                 when (e.key) {
                     Key.DirectionUp, Key.ChannelUp -> when {
                         isLive && queue.items.size > 1 -> zap(next = false)
-                        skip != null && e.key == Key.DirectionUp -> dismissedSkip = skip.type
+                        skipShown && e.key == Key.DirectionUp -> dismissedSkip = skip!!.type
                         else -> show()
                     }
                     Key.DirectionDown, Key.ChannelDown -> if (isLive && queue.items.size > 1) zap(next = true) else show()
                     Key.DirectionLeft -> if (!isLive) { seekBy(-10_000); showAtSeekBar() } else if (shift != null) { timeshift?.seekBy(player, -LiveTimeshift.STEP_MS); show() }
                     Key.DirectionRight -> if (!isLive) { seekBy(10_000); showAtSeekBar() } else if (shift != null) { timeshift?.seekBy(player, LiveTimeshift.STEP_MS); show() }
                     // During the intro OK skips it (the button looks focused); otherwise it shows the controls.
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (skip != null) doSkip() else show()
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (skipShown) doSkip() else show()
                     else -> return@onPreviewKeyEvent false
                 }
                 true
@@ -376,10 +389,11 @@ fun PlayerControls(
             )
         }
 
-        if (skip != null && !showNextPrompt && panel == Panel.NONE && !introVisible) {
+        if (skip != null && skipShown && !showNextPrompt && panel == Panel.NONE && !introVisible) {
             SkipButton(
                 text = if (skip.type == SegmentType.RECAP) S.skipRecap else S.skipIntro,
-                pressedByOk = !visible,
+                // Fills up while the controls are hidden (OK presses it); full when the controls show it again.
+                progress = if (skipTimedOut) 1f else 1f - skipLeft.value,
                 onClick = { doSkip(); interaction++ },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = if (visible) 190.dp else 56.dp),
             )
@@ -406,3 +420,6 @@ fun PlayerControls(
         }
     }
 }
+
+/** How long "Skip intro" stays when nothing is pressed. */
+private const val SKIP_SHOW_MS = 10_000

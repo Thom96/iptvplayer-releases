@@ -1,5 +1,9 @@
 package nl.iptvplayer.app.player
 
+import androidx.tv.material3.LocalContentColor
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import nl.iptvplayer.app.i18n.S
@@ -239,25 +243,48 @@ internal fun NextEpisodePrompt(
  * "Skip intro" at the bottom right, during the intro or recap. With hidden controls, OK presses it
  * (then it looks focused); with visible controls it is a normal button.
  */
+/**
+ * "Skip intro": a small dark pill that fills with warm white from left to right as [progress] goes 0 → 1 (the
+ * time it stays); OK presses it while the controls are hidden. Focused it is fully warm white.
+ */
 @Composable
-internal fun SkipButton(text: String, pressedByOk: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
+internal fun SkipButton(text: String, progress: Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(50)
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
-        modifier = modifier.tapToClick(onClick),
+        modifier = modifier.onFocusChanged { focused = it.isFocused }.tapToClick(onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (pressedByOk) Palette.text else Palette.glass,
-            contentColor = if (pressedByOk) Palette.background else Palette.text,
+            containerColor = Palette.glass,
+            contentColor = Palette.text,
             focusedContainerColor = Palette.text,
             focusedContentColor = Palette.background,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {
-        Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.SkipNext, null, Modifier.size(26.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Box {
+            SkipLabel(text, Modifier)
+            if (!focused) {
+                // The filled part, growing from the left: warm white with dark text over the glass.
+                Box(
+                    Modifier.matchParentSize().drawWithContent {
+                        clipRect(right = size.width * progress.coerceIn(0f, 1f)) {
+                            drawRect(Palette.text)
+                            this@drawWithContent.drawContent()
+                        }
+                    },
+                ) { SkipLabel(text, Modifier, color = Palette.background) }
+            }
         }
+    }
+}
+
+@Composable
+private fun SkipLabel(text: String, modifier: Modifier, color: Color = Color.Unspecified) {
+    Row(modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.SkipNext, null, Modifier.size(20.dp), tint = if (color == Color.Unspecified) LocalContentColor.current else color)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
     }
 }

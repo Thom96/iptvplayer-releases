@@ -60,7 +60,8 @@ class PlayerShotsTest {
         }
     }
 
-    @Test fun skipIdle() { assumeTrue(shotDir != null); shot("p1-skip") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", pressedByOk = true, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
+    @Test fun skipIdle() { assumeTrue(shotDir != null); shot("p1-skip") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = 0f, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
+    @Test fun skipCountingDown() { assumeTrue(shotDir != null); shot("p1b-skip-half") { Box(Modifier.fillMaxSize()) { SkipButton("Intro overslaan", progress = 0.5f, onClick = {}, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 56.dp)) } } }
 
     @Test fun nextEpisode() {
         assumeTrue(shotDir != null)
