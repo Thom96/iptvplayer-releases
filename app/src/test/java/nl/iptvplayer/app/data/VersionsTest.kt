@@ -72,4 +72,21 @@ class VersionsTest {
         // Only NL chosen: the NL categories and the ones without a language stay.
         assertEquals(setOf("1", "2", "6", "7"), lib.filtered(setOf("NL")).liveCategories.map { it.id }.toSet())
     }
+
+    @Test
+    fun languageFilterRecognisesLanguageNamesAndInBetweenCategories() {
+        val cats = listOf(
+            Category("1", "NL | Sport"), Category("2", "KURDISH DVB-T"), Category("3", "HINDI | INDIA"),
+            Category("4", "PUNJABI PREMIUM"), Category("5", "POLSKA VOD"), Category("6", "EX-YU | Filmovi"),
+            Category("7", "DJECA"), Category("8", "MUZIKA"), Category("9", "EXYU | Sport"), Category("10", "Kids"),
+            Category("11", "NL | Films"),
+        )
+        val live = cats.map { MediaItem(kind = Kind.LIVE, id = it.id.toInt(), name = "Channel", image = null, categoryId = it.id, added = 0, rating = 0.0, ext = null, year = null) }
+        val lib = Library(cats, emptyList(), emptyList(), live, emptyList(), emptyList(), 0)
+        assertEquals(mapOf("NL" to 2, "KU" to 1, "IN" to 2, "PL" to 1, "EXYU" to 4), lib.languageCounts.toMap())
+        // "Kids" sits between EXYU and NL, so its language stays unknown and it stays visible.
+        assertEquals(setOf("1", "10", "11"), lib.filtered(setOf("NL", "EN")).liveCategories.map { it.id }.toSet())
+        // A film whose title starts with a country name keeps no label.
+        assertEquals(null, Versions.code("India Sweets and Spices"))
+    }
 }
