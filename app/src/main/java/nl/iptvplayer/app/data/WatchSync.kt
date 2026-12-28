@@ -18,6 +18,7 @@ import java.security.MessageDigest
  * Shares profiles, continue watching, favourites and recent channels between the TVs of one IPTV account, via
  * the Gallo server (`web/app/api/sync`). Each TV keeps what it last agreed with the server (the base); a sync
  * fetches the server's version, merges three ways ([SyncMerge]), applies the result here and stores it there.
+ * A TV that shares for the first time while the account already has data takes that data over as it is.
  * If another TV stored in between, the server says so and this TV merges again.
  *
  * The account is recognised by a key derived from server, name and password with SHA-256: the login itself
@@ -58,7 +59,10 @@ class WatchSync(
             while (true) {
                 val merged = withContext(main) {
                     val local = snapshot()
-                    SyncMerge.merge(base, local, remote).also { if (it != local) { apply(local, it); changedHere = true } }
+                    // A TV that joins (first share, or a new login) takes over what the account already has: the
+                    // TV that shared first leads, so an older TV doesn't bring back what was already changed.
+                    val next = if (base == null && remote != null) remote else SyncMerge.merge(base, local, remote)
+                    next.also { if (it != local) { apply(local, it); changedHere = true } }
                 }
                 if (merged == remote) {
                     saveBase(key, merged)

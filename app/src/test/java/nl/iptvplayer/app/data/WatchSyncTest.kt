@@ -109,6 +109,25 @@ class WatchSyncTest {
     }
 
     @Test
+    fun theFirstTvToShareLeads() = runBlocking {
+        val server = FakeSyncServer()
+        val living = Tv("living3", server)
+        val attic = Tv("attic3", server)
+        living.storage.saveProgress(progress("E:5", 900_000, 500, series = 7))
+        living.storage.toggleFavorite("S:7")
+        attic.storage.saveProgress(progress("M:1", 900_000, 900)) // older data on the attic TV
+        attic.storage.toggleFavorite("M:1")
+        attic.profiles.save(Profile("pX", "Old", 1))
+
+        living.sync.sync(creds) // the living room is updated first
+        assertTrue(attic.sync.sync(creds))
+        assertEquals(listOf("E:5"), attic.storage.progress.value.map { it.key })
+        assertEquals(setOf("S:7"), attic.storage.favorites.value)
+        assertEquals(listOf(Profile.MAIN), attic.profiles.profiles.map { it.id })
+        assertFalse(living.sync.sync(creds)) // and the living room keeps what it had
+    }
+
+    @Test
     fun profilesTravelAndAConflictIsMerged() = runBlocking {
         val server = FakeSyncServer()
         val living = Tv("living2", server)
