@@ -15,7 +15,11 @@ object Versions {
     /** Language or country label of a title, from its name or else from its category's name; null if none. */
     fun label(name: String, categoryName: String?): String? = code(name) ?: categoryName?.let(::code)
 
-    private fun code(s: String): String? =
+    /**
+     * Language or country code at the start of a title or category name ("|NL| Sport", "NL | Sport", "[FR] Films",
+     * "EN: Movies"); null if there is none. Also used for the catalogue language filter.
+     */
+    fun code(s: String): String? =
         (TextMatch.languageTag(s) ?: codePrefix.find(s)?.groupValues?.get(1))?.takeIf { it !in notLanguages }
 
     /** Titles with the same key are versions of each other: same kind, same clean title, same year. */

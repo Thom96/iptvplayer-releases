@@ -104,7 +104,7 @@ class Library(
     val languageCounts: List<Pair<String, Int>> by lazy {
         val counts = HashMap<String, Int>()
         for ((cats, items) in listOf(liveCategories to live, movieCategories to movies, seriesCategories to series)) {
-            val catTag = cats.associate { it.id to TextMatch.languageTag(it.name) }
+            val catTag = cats.associate { it.id to Versions.code(it.name) }
             items.groupingBy { it.categoryId }.eachCount().forEach { (catId, n) ->
                 catTag[catId]?.let { counts[it] = (counts[it] ?: 0) + n }
             }
@@ -117,8 +117,8 @@ class Library(
         if (languages.isEmpty()) return this
         fun keep(tag: String?) = tag == null || tag in languages
         fun filterKind(cats: List<Category>, items: List<MediaItem>): Pair<List<Category>, List<MediaItem>> {
-            val catTag = cats.associate { it.id to TextMatch.languageTag(it.name) }
-            val keptItems = items.filter { keep(catTag[it.categoryId] ?: TextMatch.languageTag(it.name)) }
+            val catTag = cats.associate { it.id to Versions.code(it.name) }
+            val keptItems = items.filter { keep(catTag[it.categoryId] ?: Versions.code(it.name)) }
             return cats.filter { keep(catTag[it.id]) } to keptItems
         }
         val (lc, l) = filterKind(liveCategories, live)
