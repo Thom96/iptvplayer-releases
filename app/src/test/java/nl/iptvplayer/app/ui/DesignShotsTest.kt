@@ -107,6 +107,7 @@ class DesignShotsTest {
         rule.runOnUiThread {
             val lib = vm.library!!
             val now = System.currentTimeMillis()
+            vm.saveProfile(nl.iptvplayer.app.data.Profile("pA", "Anna", 1)) // two profiles: the profile shows in the menu
             lib.byKey.values.filter { it.kind == Kind.LIVE }.take(5).reversed().forEach { vm.storage.addRecentLive(it.key) }
             vm.storage.saveProgress(
                 Progress(MediaItem.keyOf(Kind.MOVIE, 107), "Dune: Part Two", null, lib.byKey[MediaItem.keyOf(Kind.MOVIE, 107)]?.image, "mp4", null, 50 * 60_000L, 166 * 60_000L, now - 3_600_000),

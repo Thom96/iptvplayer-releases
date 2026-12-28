@@ -4,6 +4,7 @@ import nl.iptvplayer.app.i18n.S
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -45,7 +46,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -150,6 +150,9 @@ fun HomeScreen(vm: AppViewModel) {
             }
         }
         if (showRail) {
+            // Menu open: the content steps back behind a dark veil, so nothing runs through the menu.
+            val veil by animateFloatAsState(if (navFocused) 0.6f else 0f, label = "veil")
+            if (veil > 0f) Box(Modifier.fillMaxSize().zIndex(0.5f).background(Palette.rail.copy(alpha = veil)))
             NavRail(
                 current = tab,
                 expanded = navFocused,
@@ -171,8 +174,9 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 /**
- * Side rail: icons on the ground colour, expands with labels as soon as it has focus. Expanded it lies over the
- * content behind a dark gradient, so the content doesn't jump.
+ * Side rail: icons on the ground colour, expands with labels as soon as it has focus. Expanded it is a solid panel
+ * over the content (which is veiled), so the content doesn't jump and nothing shows through. The profile sits
+ * right under the logo, as in the big streaming apps.
  */
 @Composable
 private fun NavRail(
@@ -188,11 +192,8 @@ private fun NavRail(
         Box(
             Modifier
                 .fillMaxSize()
-                // Collapsed the icons sit right on the ground; expanded a dark panel that fades out at its edge.
-                .background(
-                    if (expanded) Brush.horizontalGradient(0.78f to Palette.rail, 1f to Palette.rail.copy(alpha = 0f))
-                    else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)),
-                ),
+                // Collapsed the icons sit right on the ground; expanded a solid dark panel.
+                .background(if (expanded) Palette.rail else Color.Transparent),
         )
         Column(
             // Fits within 540 dp height (Chromecast with Google TV: 1920×1080 at density 2).
@@ -208,11 +209,12 @@ private fun NavRail(
                 }
             }
             Spacer(Modifier.height(4.dp))
+            if (profile != null) {
+                profile(expanded)
+                Spacer(Modifier.height(10.dp))
+            }
             HomeTab.entries.forEach { t ->
-                if (t == HomeTab.SETTINGS) {
-                    Spacer(Modifier.weight(1f))
-                    profile?.invoke(expanded)
-                }
+                if (t == HomeTab.SETTINGS) Spacer(Modifier.weight(1f))
                 RailItem(
                     tab = t,
                     selected = t == current,

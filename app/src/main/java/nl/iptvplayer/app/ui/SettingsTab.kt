@@ -47,6 +47,12 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 56.dp, end = 56.dp, top = 16.dp, bottom = 48.dp)) {
         item { ProfileSettings(vm) }
 
+        // Right under the profiles: the first thing to look for after a new version.
+        item {
+            Heading(S.updates)
+            UpdateSection(vm)
+        }
+
         item {
             Heading(S.appLanguage)
             Text(S.appLanguageHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
@@ -157,11 +163,6 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
                 ChipButton(text = S.frameRateMatch, selected = matchFrameRate, onClick = { vm.storage.setMatchFrameRate(true) })
                 ChipButton(text = S.frameRateFixed, selected = !matchFrameRate, onClick = { vm.storage.setMatchFrameRate(false) })
             }
-        }
-
-        item {
-            Heading(S.updates)
-            UpdateSection(vm)
         }
 
         item {
