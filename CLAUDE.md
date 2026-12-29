@@ -87,7 +87,7 @@ Het ontwerp ("Avond", december 2026) staat beschreven in `DESIGN.md`. Kleuren st
 een diep blauwgrijze ondergrond `#121722` (geen zwart), warmwitte tekst `#F4F1EA`, goud `#E8C48A` voor voortgang
 en sterren, en rood alleen voor LIVE en de kam in het logo. Eén lettertype: Figtree (titels ExtraBold, tekst
 Regular). Focus is overal warmwit: een rand van 3 dp om kaarten en velden, of een warmwitte vulling bij knoppen,
-keuzeknoppen en het menu. Het logo is het woord "Gallo" waarvan de o de kop van de haan is (kam en snavel); het
+keuzeknoppen en het menu. Het logo is het woord "Gallo" waarvan de o de kop van de haan is (kam, lel en snavel); het app-icoon is die kop donker op warmwit; het
 wordt gemaakt door `tools/logo/make.py`. Home werkt zoals de grote streamingapps: een grote afbeelding bovenaan
 met wat je het laatst keek, daaronder rijen.
 

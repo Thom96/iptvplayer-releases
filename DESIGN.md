@@ -21,7 +21,7 @@ ground instead of black, with the rooster kept as the brand's only ornament.
 | Focus | `#F4F1EA` | 3 dp ring on cards and fields; filled surface on buttons, chips and menu items |
 | Gold | `#E8C48A` | Progress, watched episodes, stars, the beak in the logo |
 | Live | `#C8392B` | Only the LIVE label, as a surface |
-| Comb | `#E04A3A` | Only the comb in the logo |
+| Comb | `#E04A3A` | Only the comb and wattle in the logo |
 | Favorite | `#F4F1EA` | The heart is warm white, so red keeps meaning LIVE |
 | Online | `#8FD1A6` | Only the small status dot for a connected account |
 | Error | `#F08C7A` | Short error messages, such as a wrong PIN |
@@ -33,8 +33,9 @@ titles SemiBold, body Regular. No second face.
 
 ## Logo
 
-The word "Gallo" in Figtree ExtraBold; the o is the rooster's head with a red comb and a gold beak. The mark is
-that o alone (menu, app icon, loading screen). All are generated from the font by `tools/logo/make.py`; the TV
+The word "Gallo" in Figtree ExtraBold; the o is the rooster's head with a red comb (five rounded points, the
+highest in the middle), a red wattle and a two-tone gold beak. The mark is that o alone (menu, app icon, loading
+screen). The app icon is the mark in navy on a warm white circle, with the o in the middle and the beak reaching out. All are generated from the font by `tools/logo/make.py`; the TV
 banner (`drawable-nodpi/banner.png`) is the wordmark on the ground.
 
 ## Components
