@@ -95,7 +95,7 @@ fun PlayerControls(
     onControlsVisible: (Boolean) -> Unit,
     /** To the next episode; the activity first saves the current one as finished. */
     onNextEpisode: () -> Unit,
-    /** Series intro: S.episodesAndMore opens the series page. */
+    /** Series intro: S.episodes opens the series page. */
     onMoreEpisodes: () -> Unit = {},
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
@@ -369,6 +369,14 @@ fun PlayerControls(
                         // Faster or slower playback isn't possible for live: the buffer then runs empty or falls behind.
                         if (!isLive) RoundIconButton(Icons.Outlined.Settings, S.playbackSpeed, small = true, onClick = { panel = Panel.SPEED })
                     }
+                    // The remote's shortcuts, where you need them (they used to be only at the bottom of Settings).
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        if (isLive && queue.items.size > 1) S.liveKeyHint else if (!isLive) S.playerKeyHint else "",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Palette.textMuted,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                 }
             }
         }

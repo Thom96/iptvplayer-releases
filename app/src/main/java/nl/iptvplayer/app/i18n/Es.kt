@@ -24,6 +24,8 @@ object Es : Strings() {
     override val details = "Más info"
     override val favorite = "Favorito"
     override val inFavorites = "En favoritos"
+    override val addedToFavorites = "Añadido a favoritos"
+    override val removedFromFavorites = "Quitado de favoritos"
     override val watched = "Visto"
     override val cancel = "Cancelar"
     override val remove = "Eliminar"
@@ -49,7 +51,7 @@ object Es : Strings() {
     override fun libraryCounts(movies: String, series: String, channels: String) =
         "$movies películas · $series series · $channels canales"
 
-    override val loginIntro = "Inicia sesión con los datos de tu proveedor de IPTV (Xtream Codes). " +
+    override val loginIntro = "Inicia sesión con los datos de tu proveedor de IPTV. " +
         "Pulsa OK en un campo para abrir el teclado."
     override val serverPlaceholder = "URL del servidor (p. ej. provider.tv:8080)"
     override val username = "Usuario"
@@ -187,6 +189,12 @@ object Es : Strings() {
     override val allLanguages = "Todos los idiomas"
     override fun visible(counts: String) = "Visible: $counts"
     override val playback = "Reproducción"
+    override val settingsGeneral = "General"
+    override val streamFormat = "Stream de TV en directo"
+    override val formatFast = "Inicio rápido (TS)"
+    override val formatStable = "Más estable (HLS)"
+    override val settingsHelp = "Ayuda"
+    override fun accountStatus(raw: String) = when (raw.lowercase()) { "active" -> "Activa"; "expired" -> "Caducada"; "banned" -> "Bloqueada"; "disabled" -> "Desactivada"; "trial" -> "Prueba"; else -> raw }
     override val playbackHint = "Formato de stream para la TV en directo. TS arranca más rápido en la mayoría de servidores IPTV; HLS a veces es más estable. " +
         "Si uno no funciona, la app prueba automáticamente el otro."
     override val formatAuto = "Automático"
@@ -225,6 +233,8 @@ object Es : Strings() {
     override val logout = "Cerrar sesión"
     override val logoutQuestion = "¿Cerrar sesión?"
     override val logoutWarning = "Después tendrás que volver a introducir el servidor, el usuario y la contraseña."
+    override val playerKeyHint = "◀ ▶ saltar 10 s · mantén pulsado para ir más rápido"
+    override val liveKeyHint = "▲ ▼ otro canal · OK menú"
     override val settingsFooter = "Las listas se actualizan automáticamente cada 12 horas. Mientras ves algo: izquierda/derecha retrocede 10 s o avanza 30 s; " +
         "en la TV en directo, arriba/abajo cambia entre los canales de la categoría."
 
@@ -233,9 +243,8 @@ object Es : Strings() {
     override val nextEpisode = "Siguiente episodio"
     override val otherTracks = "Otros…"
     override val playbackSpeed = "Velocidad de reproducción"
-    override val episodesAndMore = "Episodios y más"
+    override val episodes = "Episodios"
     override val audioAndSubtitles = "Audio y subtítulos"
-    override val addToFavorites = "Añadir a favoritos"
     override val watchCredits = "Ver créditos"
     override val skipIntro = "Saltar intro"
     override val skipRecap = "Saltar resumen"

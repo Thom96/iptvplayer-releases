@@ -98,7 +98,7 @@ fun SearchTab(vm: AppViewModel, library: Library) {
                         ch,
                         onClick = { vm.playLive(context, r.live, i) },
                         isFavorite = ch.key in favorites,
-                        onLongClick = { vm.storage.toggleFavorite(ch.key) },
+                        onLongClick = { vm.toggleFavorite(ch.key) },
                         modifier = Modifier.width(280.dp).restoreFocus(restorer, ch.key),
                     )
                 }
@@ -124,7 +124,7 @@ private fun Poster(
         onClick = { vm.open(item, context) },
         isFavorite = item.key in favorites,
         isWatched = item.key in watched,
-        onLongClick = { vm.storage.toggleFavorite(item.key) },
+        onLongClick = { vm.toggleFavorite(item.key) },
         modifier = Modifier.restoreFocus(restorer, item.key),
         versions = versionsText(library, item),
     )

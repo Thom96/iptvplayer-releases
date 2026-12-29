@@ -171,7 +171,15 @@ fun LiveTab(vm: AppViewModel, library: Library) {
             if (favChannels.isNotEmpty()) add(Triple(CAT_FAV, S.tabFavorites, favChannels.size))
             if (recentChannels.isNotEmpty()) add(Triple(CAT_RECENT, S.recentlyWatched, recentChannels.size))
             add(Triple(CAT_ALL, S.allChannels, library.live.size))
-            providerCats.forEach { add(Triple(it.id, TextMatch.displayTitle(it.name), counts[it.id] ?: 0)) }
+            // Names without their country prefix; where that leaves two the same ("NL | General" and
+            // "BE | General"), the country code stays in front: "NL · General".
+            val names = providerCats.map { TextMatch.displayTitle(it.name) }
+            val repeated = names.groupingBy { it.lowercase() }.eachCount().filterValues { it > 1 }.keys
+            providerCats.forEachIndexed { i, c ->
+                val name = names[i]
+                val code = if (name.lowercase() in repeated) nl.iptvplayer.app.data.Versions.categoryCode(c.name) else null
+                add(Triple(c.id, if (code != null) "$code · $name" else name, counts[c.id] ?: 0))
+            }
         }
     }
     val channels = remember(selectedCat, library, favChannels, recentChannels) {
@@ -663,7 +671,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
                             focusedCat = selectedCat
                         },
                         onClick = { enterFullscreen(ch) },
-                        onLongClick = { vm.storage.toggleFavorite(ch.key) },
+                        onLongClick = { vm.toggleFavorite(ch.key) },
                         modifier = Modifier.listFocusTarget(channelFocus, ch.key == channelTarget),
                     )
                     LaunchedEffect(ch.id) {

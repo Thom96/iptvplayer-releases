@@ -1,5 +1,11 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -44,168 +50,204 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
     val date = SimpleDateFormat("d MMMM yyyy", appLocale)
     var confirmLogout by remember { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 56.dp, end = 56.dp, top = 16.dp, bottom = 48.dp)) {
-        item { ProfileSettings(vm) }
-
-        // Right under the profiles: the first thing to look for after a new version.
-        item {
-            Heading(S.updates)
-            UpdateSection(vm)
-        }
-
-        item {
-            Heading(S.appLanguage)
-            Text(S.appLanguageHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
-            Spacer(Modifier.height(14.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppLanguage.entries.forEach { lang ->
-                    ChipButton(text = lang.nativeName, selected = lang == I18n.language, onClick = { vm.setAppLanguage(lang) })
-                }
-            }
-        }
-
-        item {
-            Heading(S.contentLanguages)
-            Text(
-                S.contentLanguagesHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.textMuted,
-            )
-            Spacer(Modifier.height(14.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Three groups instead of one long page: the group list on the left, its settings on the right. Focus on a
+    // group shows it; Right goes into its settings.
+    var section by rememberSaveable { mutableStateOf(SettingsSection.GENERAL) }
+    val sectionFocus = rememberListFocusMemory()
+    val listState = rememberLazyListState()
+    LaunchedEffect(section) { listState.scrollToItem(0) }
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.width(232.dp).padding(start = 40.dp, top = 36.dp).enterFocusAt(sectionFocus),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SettingsSection.entries.forEach { sec ->
                 ChipButton(
-                    text = S.allLanguages,
-                    selected = languages.isEmpty(),
-                    onClick = vm::showAllLanguages,
-                )
-                library.languageCounts.forEach { (tag, count) ->
-                    ChipButton(
-                        text = tag,
-                        selected = tag in languages,
-                        onClick = { vm.toggleLanguage(tag) },
-                        trailing = formatCount(count),
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                S.visible(S.libraryCounts(formatCount(visible.movies.size), formatCount(visible.series.size), formatCount(visible.live.size))),
-                style = MaterialTheme.typography.bodySmall,
-                color = Palette.textMuted,
-            )
-        }
-
-        item {
-            val format by vm.storage.liveFormat.collectAsState()
-            Heading(S.playback)
-            Text(
-                S.playbackHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.textMuted,
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to S.formatAuto, "ts" to "TS", "m3u8" to "HLS (m3u8)").forEach { (value, label) ->
-                    ChipButton(text = label, selected = format == value, onClick = { vm.storage.setLiveFormat(value) })
-                }
-            }
-        }
-
-        item {
-            val autoNext by vm.storage.autoNextSeconds.collectAsState()
-            Heading(S.autoNext)
-            Text(S.autoNextHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0, 5, 10, 15).forEach { seconds ->
-                    ChipButton(
-                        text = if (seconds == 0) S.autoNextOff else S.seconds(seconds),
-                        selected = autoNext == seconds,
-                        onClick = { vm.storage.setAutoNextSeconds(seconds) },
-                    )
-                }
-            }
-        }
-
-        item {
-            val timeshift by vm.storage.timeshiftMinutes.collectAsState()
-            Heading(S.timeshift)
-            Text(S.timeshiftHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0, 15, 30, 60).forEach { minutes ->
-                    ChipButton(
-                        text = if (minutes == 0) S.autoNextOff else S.minutes(minutes),
-                        selected = timeshift == minutes,
-                        onClick = { vm.storage.setTimeshiftMinutes(minutes) },
-                    )
-                }
-            }
-        }
-
-        item {
-            val passthrough by vm.storage.surroundPassthrough.collectAsState()
-            Heading(S.surroundSound)
-            Text(S.surroundSoundHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipButton(text = S.surroundPassthrough, selected = passthrough, onClick = { vm.storage.setSurroundPassthrough(true) })
-                ChipButton(text = S.surroundStereo, selected = !passthrough, onClick = { vm.storage.setSurroundPassthrough(false) })
-            }
-        }
-
-        item {
-            val matchFrameRate by vm.storage.matchFrameRate.collectAsState()
-            Heading(S.frameRate)
-            Text(S.frameRateHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipButton(text = S.frameRateMatch, selected = matchFrameRate, onClick = { vm.storage.setMatchFrameRate(true) })
-                ChipButton(text = S.frameRateFixed, selected = !matchFrameRate, onClick = { vm.storage.setMatchFrameRate(false) })
-            }
-        }
-
-        item {
-            Heading(S.account)
-            InfoLine(S.server, creds?.server ?: "-")
-            InfoLine(S.user, creds?.username ?: "-")
-            if (account != null) {
-                InfoLine(S.status, account.status)
-                InfoLine(S.expiresOn, account.expiresAt?.let { date.format(Date(it * 1000)) } ?: S.unlimited)
-                if (account.maxConnections != null) {
-                    InfoLine(S.connections, S.connectionsInUse(account.activeConnections ?: 0, account.maxConnections))
-                }
-            }
-        }
-
-        item {
-            Heading(S.library)
-            InfoLine(S.total, S.libraryCounts(formatCount(library.movies.size), formatCount(library.series.size), formatCount(library.live.size)))
-            InfoLine(S.updated, if (vm.refreshing) S.refreshing else dateTime.format(Date(library.updatedAt)))
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ActionButton(S.refreshLists, Icons.Filled.Refresh, onClick = vm::refreshInBackground)
-                ActionButton(S.logout, Icons.AutoMirrored.Filled.Logout, onClick = { confirmLogout = true })
-            }
-            if (confirmLogout) {
-                ConfirmRemoval(
-                    title = S.logoutWarning,
-                    question = S.logoutQuestion,
-                    confirmLabel = S.logout,
-                    confirmIcon = Icons.AutoMirrored.Filled.Logout,
-                    onConfirm = { confirmLogout = false; vm.logout() },
-                    onDismiss = { confirmLogout = false },
+                    text = sec.label,
+                    selected = sec == section,
+                    onClick = { section = sec },
+                    fill = true,
+                    modifier = Modifier
+                        .onFocusChanged { if (it.isFocused) section = sec }
+                        .listFocusTarget(sectionFocus, sec == section),
                 )
             }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                S.settingsFooter,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.textMuted,
-            )
-            Spacer(Modifier.height(10.dp))
-            TmdbBadge(text = S.tmdbNotice)
         }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxHeight(),
+            state = listState,
+            contentPadding = PaddingValues(start = 32.dp, end = 56.dp, top = 16.dp, bottom = 48.dp),
+        ) {
+            when (section) {
+                SettingsSection.GENERAL -> {
+                item { ProfileSettings(vm) }
+                // Right under the profiles: the first thing to look for after a new version.
+                item {
+                    Heading(S.updates)
+                    UpdateSection(vm)
+                }
+                item {
+                    Heading(S.appLanguage)
+                    Text(S.appLanguageHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+                    Spacer(Modifier.height(14.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppLanguage.entries.forEach { lang ->
+                            ChipButton(text = lang.nativeName, selected = lang == I18n.language, onClick = { vm.setAppLanguage(lang) })
+                        }
+                    }
+                }
+                item {
+                    Heading(S.contentLanguages)
+                    Text(
+                        S.contentLanguagesHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.textMuted,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipButton(
+                            text = S.allLanguages,
+                            selected = languages.isEmpty(),
+                            onClick = vm::showAllLanguages,
+                        )
+                        library.languageCounts.forEach { (tag, count) ->
+                            ChipButton(
+                                text = tag,
+                                selected = tag in languages,
+                                onClick = { vm.toggleLanguage(tag) },
+                                trailing = formatCount(count),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        S.visible(S.libraryCounts(formatCount(visible.movies.size), formatCount(visible.series.size), formatCount(visible.live.size))),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.textMuted,
+                    )
+                }
+                }
+                SettingsSection.PLAYBACK -> {
+                item {
+                    val format by vm.storage.liveFormat.collectAsState()
+                    Heading(S.streamFormat)
+                    Text(
+                        S.playbackHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.textMuted,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("auto" to S.formatAuto, "ts" to S.formatFast, "m3u8" to S.formatStable).forEach { (value, label) ->
+                            ChipButton(text = label, selected = format == value, onClick = { vm.storage.setLiveFormat(value) })
+                        }
+                    }
+                }
+                item {
+                    val autoNext by vm.storage.autoNextSeconds.collectAsState()
+                    Heading(S.autoNext)
+                    Text(S.autoNextHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0, 5, 10, 15).forEach { seconds ->
+                            ChipButton(
+                                text = if (seconds == 0) S.autoNextOff else S.seconds(seconds),
+                                selected = autoNext == seconds,
+                                onClick = { vm.storage.setAutoNextSeconds(seconds) },
+                            )
+                        }
+                    }
+                }
+                item {
+                    val timeshift by vm.storage.timeshiftMinutes.collectAsState()
+                    Heading(S.timeshift)
+                    Text(S.timeshiftHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0, 15, 30, 60).forEach { minutes ->
+                            ChipButton(
+                                text = if (minutes == 0) S.autoNextOff else S.minutes(minutes),
+                                selected = timeshift == minutes,
+                                onClick = { vm.storage.setTimeshiftMinutes(minutes) },
+                            )
+                        }
+                    }
+                }
+                item {
+                    val passthrough by vm.storage.surroundPassthrough.collectAsState()
+                    Heading(S.surroundSound)
+                    Text(S.surroundSoundHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipButton(text = S.surroundPassthrough, selected = passthrough, onClick = { vm.storage.setSurroundPassthrough(true) })
+                        ChipButton(text = S.surroundStereo, selected = !passthrough, onClick = { vm.storage.setSurroundPassthrough(false) })
+                    }
+                }
+                item {
+                    val matchFrameRate by vm.storage.matchFrameRate.collectAsState()
+                    Heading(S.frameRate)
+                    Text(S.frameRateHint, style = MaterialTheme.typography.bodyMedium, color = Palette.textMuted)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipButton(text = S.frameRateMatch, selected = matchFrameRate, onClick = { vm.storage.setMatchFrameRate(true) })
+                        ChipButton(text = S.frameRateFixed, selected = !matchFrameRate, onClick = { vm.storage.setMatchFrameRate(false) })
+                    }
+                }
+                }
+                SettingsSection.ACCOUNT -> {
+                item {
+                    Heading(S.account)
+                    InfoLine(S.server, creds?.server ?: "-")
+                    InfoLine(S.user, creds?.username ?: "-")
+                    if (account != null) {
+                        InfoLine(S.status, S.accountStatus(account.status))
+                        InfoLine(S.expiresOn, account.expiresAt?.let { date.format(Date(it * 1000)) } ?: S.unlimited)
+                        if (account.maxConnections != null) {
+                            InfoLine(S.connections, S.connectionsInUse(account.activeConnections ?: 0, account.maxConnections))
+                        }
+                    }
+                }
+                item {
+                    Heading(S.library)
+                    InfoLine(S.total, S.libraryCounts(formatCount(library.movies.size), formatCount(library.series.size), formatCount(library.live.size)))
+                    InfoLine(S.updated, if (vm.refreshing) S.refreshing else dateTime.format(Date(library.updatedAt)))
+                    Spacer(Modifier.height(20.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ActionButton(S.refreshLists, Icons.Filled.Refresh, onClick = vm::refreshInBackground)
+                        ActionButton(S.logout, Icons.AutoMirrored.Filled.Logout, onClick = { confirmLogout = true })
+                    }
+                    if (confirmLogout) {
+                        ConfirmRemoval(
+                            title = S.logoutWarning,
+                            question = S.logoutQuestion,
+                            confirmLabel = S.logout,
+                            confirmIcon = Icons.AutoMirrored.Filled.Logout,
+                            onConfirm = { confirmLogout = false; vm.logout() },
+                            onDismiss = { confirmLogout = false },
+                        )
+                    }
+                    Heading(S.settingsHelp)
+                    Text(
+                        S.settingsFooter,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.textMuted,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    TmdbBadge(text = S.tmdbNotice)
+                }
+                }
+            }
+        }
+    }
+}
+
+private enum class SettingsSection {
+    GENERAL, PLAYBACK, ACCOUNT;
+
+    val label: String get() = when (this) {
+        GENERAL -> S.settingsGeneral
+        PLAYBACK -> S.playback
+        ACCOUNT -> S.account
     }
 }
 

@@ -243,7 +243,7 @@ private fun ProfileTile(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (badge != null) Text(badge, style = MaterialTheme.typography.labelMedium, color = Palette.accent)
     }
 }

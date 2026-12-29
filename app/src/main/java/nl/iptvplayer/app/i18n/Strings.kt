@@ -75,6 +75,8 @@ abstract class Strings {
     abstract val details: String
     abstract val favorite: String
     abstract val inFavorites: String
+    abstract val addedToFavorites: String
+    abstract val removedFromFavorites: String
     abstract val watched: String
     abstract val cancel: String
     abstract val remove: String
@@ -235,6 +237,13 @@ abstract class Strings {
     abstract val allLanguages: String
     abstract fun visible(counts: String): String
     abstract val playback: String
+    abstract val settingsGeneral: String
+    abstract val streamFormat: String
+    abstract val formatFast: String
+    abstract val formatStable: String
+    abstract val settingsHelp: String
+    /** The provider's account status ("Active", "Expired") in the app's language. */
+    abstract fun accountStatus(raw: String): String
     abstract val playbackHint: String
     abstract val formatAuto: String
     abstract val autoNext: String
@@ -273,6 +282,9 @@ abstract class Strings {
     abstract val logout: String
     abstract val logoutQuestion: String
     abstract val logoutWarning: String
+    /** Small key tips under the player controls. */
+    abstract val playerKeyHint: String
+    abstract val liveKeyHint: String
     abstract val settingsFooter: String
 
     // Speler
@@ -281,9 +293,8 @@ abstract class Strings {
     abstract val nextEpisode: String
     abstract val otherTracks: String
     abstract val playbackSpeed: String
-    abstract val episodesAndMore: String
+    abstract val episodes: String
     abstract val audioAndSubtitles: String
-    abstract val addToFavorites: String
     abstract val watchCredits: String
     abstract val skipIntro: String
     abstract val skipRecap: String

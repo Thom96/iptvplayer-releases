@@ -1,5 +1,6 @@
 package nl.iptvplayer.app.player
 
+import nl.iptvplayer.app.ui.ActionButton
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.tween
@@ -116,7 +117,7 @@ internal fun SeriesIntroOverlay(
             ),
     ) {
         Column(
-            Modifier.fillMaxHeight().width(640.dp).padding(start = 64.dp, top = 48.dp, bottom = 48.dp),
+            Modifier.fillMaxHeight().width(860.dp).padding(start = 64.dp, top = 48.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(intro.title, style = MaterialTheme.typography.displaySmall, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -131,36 +132,17 @@ internal fun SeriesIntroOverlay(
                 Text(S.cast(it), style = MaterialTheme.typography.bodySmall, color = Palette.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(26.dp))
-            IntroButton(Icons.Filled.PlayArrow, intro.playLabel, onPlay, Modifier.focusRequester(playFocus))
-            IntroButton(Icons.Outlined.VideoLibrary, S.episodesAndMore, onEpisodes)
-            IntroButton(Icons.Outlined.Subtitles, S.audioAndSubtitles, onTracks)
-            IntroButton(
-                if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                if (isFavorite) S.inFavorites else S.addToFavorites,
-                onFavorite,
-            )
-        }
-    }
-}
-
-@Composable
-private fun IntroButton(icon: ImageVector, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.padding(vertical = 3.dp).tapToClick(onClick),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = Palette.text,
-            focusedContainerColor = Palette.text,
-            focusedContentColor = Palette.background,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
-    ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(24.dp))
-            Spacer(Modifier.width(14.dp))
-            Text(text, style = MaterialTheme.typography.titleMedium)
+            // One row of buttons, as on the series and film pages.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ActionButton(intro.playLabel, Icons.Filled.PlayArrow, onPlay, Modifier.focusRequester(playFocus), primary = true)
+                ActionButton(S.episodes, Icons.Outlined.VideoLibrary, onEpisodes)
+                ActionButton(S.audioAndSubtitles, Icons.Outlined.Subtitles, onTracks)
+                ActionButton(
+                    if (isFavorite) S.inFavorites else S.favorite,
+                    if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    onFavorite,
+                )
+            }
         }
     }
 }

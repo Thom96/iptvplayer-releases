@@ -149,6 +149,23 @@ fun HomeScreen(vm: AppViewModel) {
                 }
             }
         }
+        // Notice (e.g. "Added to favourites") as a small pill at the bottom; it disappears by itself.
+        val notice = vm.notice
+        androidx.compose.animation.AnimatedVisibility(
+            visible = notice != null,
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).zIndex(2f),
+        ) {
+            var shown by remember { mutableStateOf("") }
+            if (notice != null) shown = notice
+            Text(
+                shown,
+                style = MaterialTheme.typography.titleSmall,
+                color = Palette.background,
+                modifier = Modifier.background(Palette.text, RoundedCornerShape(50)).padding(horizontal = 22.dp, vertical = 10.dp),
+            )
+        }
         if (showRail) {
             // Menu open: the content steps back behind a dark veil, so nothing runs through the menu.
             val veil by animateFloatAsState(if (navFocused) 0.6f else 0f, label = "veil")

@@ -334,7 +334,7 @@ fun FavoritesTab(vm: AppViewModel, library: Library) {
         section(S.channels, live, { it.key }) { i, ch ->
             ChannelCard(
                 ch, onClick = { vm.playLive(context, live, i) }, isFavorite = true,
-                onLongClick = { vm.storage.toggleFavorite(ch.key) },
+                onLongClick = { vm.toggleFavorite(ch.key) },
                 nowShowing = vm.epg[ch.id]?.firstOrNull { it.isNow(now) },
                 now = now,
                 modifier = Modifier.width(300.dp).restoreFocus(restorer, ch.key),
@@ -343,14 +343,14 @@ fun FavoritesTab(vm: AppViewModel, library: Library) {
         section(S.tabMovies, movies, { it.key }) { _, m ->
             PosterCard(
                 m, onClick = { vm.open(m, context) }, isFavorite = true, isWatched = m.key in watched,
-                onLongClick = { vm.storage.toggleFavorite(m.key) },
+                onLongClick = { vm.toggleFavorite(m.key) },
                 modifier = Modifier.restoreFocus(restorer, m.key),
             )
         }
         section(S.tabSeries, series, { it.key }) { _, s ->
             PosterCard(
                 s, onClick = { vm.open(s, context) }, isFavorite = true,
-                onLongClick = { vm.storage.toggleFavorite(s.key) },
+                onLongClick = { vm.toggleFavorite(s.key) },
                 modifier = Modifier.restoreFocus(restorer, s.key),
             )
         }

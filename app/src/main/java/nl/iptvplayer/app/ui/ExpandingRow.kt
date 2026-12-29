@@ -162,7 +162,7 @@ fun ExpandingPosterRow(
                     isFavorite = item.key in favorites,
                     isWatched = item.key in watched,
                     onClick = { vm.open(item, context) },
-                    onLongClick = { vm.storage.toggleFavorite(item.key) },
+                    onLongClick = { vm.toggleFavorite(item.key) },
                     modifier = Modifier
                         .restoreFocus(restorer, "$rowId:${item.key}")
                         .listFocusTarget(entry, item.key == entryKey)

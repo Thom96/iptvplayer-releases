@@ -252,7 +252,7 @@ fun BrowseTab(vm: AppViewModel, library: Library, kind: Kind, initialCategory: S
                             item,
                             onClick = { vm.playLive(context, items, index) },
                             isFavorite = item.key in favorites,
-                            onLongClick = { vm.storage.toggleFavorite(item.key) },
+                            onLongClick = { vm.toggleFavorite(item.key) },
                             modifier = focusMod,
                         )
                     } else {
@@ -262,7 +262,7 @@ fun BrowseTab(vm: AppViewModel, library: Library, kind: Kind, initialCategory: S
                             width = null,
                             isFavorite = item.key in favorites,
                             isWatched = item.key in watched,
-                            onLongClick = { vm.storage.toggleFavorite(item.key) },
+                            onLongClick = { vm.toggleFavorite(item.key) },
                             modifier = focusMod,
                         )
                     }

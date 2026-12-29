@@ -1,5 +1,6 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.ui.text.style.TextAlign
 import nl.iptvplayer.app.i18n.S
 import nl.iptvplayer.app.i18n.appLocale
 import androidx.tv.material3.Border
@@ -99,20 +100,30 @@ fun CatchupTab(vm: AppViewModel, library: Library) {
         selectedKey = focusedKey
     }
     val channel = channels.firstOrNull { it.key == selectedKey } ?: channels.first()
+    // How far back most channels go; said once above the list.
+    val commonDays = remember(channels) { channels.groupingBy { it.archiveDays }.eachCount().maxBy { it.value }.key }
 
     val channelFocus = rememberListFocusMemory()
     Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 8.dp)) {
+        Column(Modifier.width(320.dp).fillMaxHeight()) {
+        Text(
+            S.daysBack(commonDays),
+            style = MaterialTheme.typography.labelLarge,
+            color = Palette.textMuted,
+            modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+        )
         LazyColumn(
-            Modifier.width(320.dp).fillMaxHeight().enterFocusAt(channelFocus),
+            Modifier.fillMaxWidth().weight(1f).enterFocusAt(channelFocus),
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(channels, key = { it.key }) { ch ->
                 ArchiveChannelRow(
-                    ch, selected = ch.key == channel.key, onFocused = { focusedKey = ch.key },
+                    ch, commonDays = commonDays, selected = ch.key == channel.key, onFocused = { focusedKey = ch.key },
                     modifier = Modifier.listFocusTarget(channelFocus, ch.key == focusedKey),
                 )
             }
+        }
         }
         Spacer(Modifier.width(24.dp))
         ArchiveProgrammes(vm, channel, onPlay = { vm.playCatchup(context, channel, it) })
@@ -120,7 +131,7 @@ fun CatchupTab(vm: AppViewModel, library: Library) {
 }
 
 @Composable
-private fun ArchiveChannelRow(channel: MediaItem, selected: Boolean, onFocused: () -> Unit, modifier: Modifier = Modifier) {
+private fun ArchiveChannelRow(channel: MediaItem, commonDays: Int, selected: Boolean, onFocused: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onFocused,
         modifier = modifier
@@ -140,17 +151,23 @@ private fun ArchiveChannelRow(channel: MediaItem, selected: Boolean, onFocused: 
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 56.dp, height = 36.dp), contentAlignment = Alignment.Center) {
-                AsyncImage(channel.image, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-            }
+            // The same channel row as in Live TV: number, logo, name.
+            Text(
+                if (channel.num > 0) channel.num.toString() else "",
+                style = MaterialTheme.typography.titleSmall,
+                color = Palette.textMuted,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(32.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            ChannelLogo(channel, Modifier.size(width = 56.dp, height = 36.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(channel.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    S.daysBack(channel.archiveDays),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.alpha(0.7f),
-                )
+                // Only when it differs from the rest: the header above the list says it for all.
+                if (channel.archiveDays != commonDays) {
+                    Text(S.daysBack(channel.archiveDays), style = MaterialTheme.typography.bodySmall, color = Palette.textMuted)
+                }
             }
         }
     }

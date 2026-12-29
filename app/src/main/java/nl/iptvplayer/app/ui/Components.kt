@@ -185,7 +185,7 @@ fun PosterCard(
                 if (versions != null) {
                     Text(
                         versions,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Palette.text,
                         maxLines = 1,
@@ -214,7 +214,7 @@ fun PosterCard(
                     ) {
                         Icon(Icons.Filled.Star, null, Modifier.size(12.dp), tint = Palette.gold)
                         Spacer(Modifier.width(3.dp))
-                        Text(formatRating(item.rating), fontSize = 11.sp, color = Palette.text)
+                        Text(formatRating(item.rating), fontSize = 12.sp, color = Palette.text)
                     }
                 }
             }
@@ -297,7 +297,15 @@ fun ChannelCard(
     }
 }
 
-/** A channel's logo; until it has loaded (or when there is none) a small tile with the name, so there is no hole. */
+/** Short mark for a channel without a logo: the first letter of each word, "NPO 1" → "N1", "Studio Sport" → "SS". */
+internal fun channelMonogram(title: String): String {
+    val words = nl.iptvplayer.app.data.TextMatch.displayTitle(title).split(' ', '-', '_').filter { w -> w.any(Char::isLetterOrDigit) }
+    val mark = if (words.size == 1) words[0].filter(Char::isLetterOrDigit).take(2)
+    else words.take(3).joinToString("") { w -> w.first { c -> c.isLetterOrDigit() }.toString() }
+    return mark.uppercase()
+}
+
+/** A channel's logo; until it has loaded (or when there is none) a small tile with its initials, so there is no hole. */
 @Composable
 fun ChannelLogo(channel: MediaItem, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -307,13 +315,13 @@ fun ChannelLogo(channel: MediaItem, modifier: Modifier = Modifier) {
                 Modifier.fillMaxSize().background(Palette.text.copy(alpha = 0.08f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                // The name is already next to the logo; repeating it here reads double.
                 Text(
-                    channel.title,
-                    style = MaterialTheme.typography.labelSmall,
+                    channelMonogram(channel.title),
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = Palette.textSoft,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -400,6 +408,13 @@ fun ChipButton(
             contentColor = if (selected) Palette.text else Palette.textMuted,
             focusedContainerColor = Palette.focus,
             focusedContentColor = Palette.background,
+        ),
+        // A thin outline shows that an unselected choice in a row is a button too, not loose text.
+        // Lists (fill) do without: there the rows already read as a list.
+        border = ClickableSurfaceDefaults.border(
+            border = if (selected || fill) Border.None
+            else Border(BorderStroke(1.dp, Palette.text.copy(alpha = 0.16f)), shape = RoundedCornerShape(12.dp)),
+            focusedBorder = Border.None,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) {

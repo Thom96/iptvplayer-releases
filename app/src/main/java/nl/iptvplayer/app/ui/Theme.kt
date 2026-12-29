@@ -1,5 +1,6 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.ui.unit.sp
 import nl.iptvplayer.app.i18n.S
 import nl.iptvplayer.app.i18n.I18n
 import nl.iptvplayer.app.i18n.AppLanguage
@@ -90,7 +91,8 @@ private val AppTypography = Typography().let { t ->
         bodySmall = t.bodySmall.figtree(FontWeight.Normal),
         labelLarge = t.labelLarge.figtree(FontWeight.SemiBold),
         labelMedium = t.labelMedium.figtree(FontWeight.SemiBold),
-        labelSmall = t.labelSmall.figtree(FontWeight.SemiBold),
+        // 12 sp at the least: smaller is hard to read from the couch.
+        labelSmall = t.labelSmall.figtree(FontWeight.SemiBold).copy(fontSize = 12.sp, lineHeight = 16.sp),
     )
 }
 
