@@ -20,10 +20,13 @@ class ImageSizeTest {
     }
 
     @Test
-    fun neverAsksForALargerImage() {
+    fun fetchesSmallImagesLargerSoTheyAreSharp() {
+        // An episode still of 300 px on a card of 520 px would be blurred.
+        assertEquals("${base}w780/abc.jpg", ImageSize.tmdbForWidth("${base}w300/abc.jpg", 520))
+        assertEquals("${base}w1280/abc.jpg", ImageSize.tmdbForWidth("${base}w500/abc.jpg", 1200))
+        assertEquals("${base}w1280/abc.jpg", ImageSize.tmdbForWidth("${base}w780/abc.jpg", 1536))
         assertNull(ImageSize.tmdbForWidth("${base}w342/abc.jpg", 300))
-        assertNull(ImageSize.tmdbForWidth("${base}w185/abc.jpg", 300))
-        assertNull(ImageSize.tmdbForWidth("${base}w500/abc.jpg", 1200))
+        assertNull(ImageSize.tmdbForWidth("${base}original/abc.jpg", 1536))
     }
 
     @Test

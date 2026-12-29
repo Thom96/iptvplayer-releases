@@ -1,5 +1,6 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.ui.focus.FocusDirection
 import android.os.SystemClock
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
@@ -121,6 +122,22 @@ fun rememberKeyedFocusMemory(): KeyedFocusMemory = remember { KeyedFocusMemory()
 @OptIn(ExperimentalComposeUiApi::class)
 fun Modifier.enterFocusAt(memory: KeyedFocusMemory): Modifier =
     focusProperties { enter = { memory.lastKey?.let(memory.requesters::get) ?: FocusRequester.Default } }.focusGroup()
+
+/**
+ * On a row: on entering, go to the remembered item if it is still on screen, otherwise to [fallbackKey] (e.g. the
+ * first item in view).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.rowEntry(memory: KeyedFocusMemory, fallbackKey: () -> String?): Modifier =
+    focusProperties {
+        enter = { direction ->
+            // Only for the arrow keys: a direct request (e.g. focus restored after the player) keeps its own target.
+            if (direction == FocusDirection.Enter) FocusRequester.Default
+            else memory.lastKey?.let(memory.requesters::get)
+                ?: fallbackKey()?.let(memory.requesters::get)
+                ?: FocusRequester.Default
+        }
+    }.focusGroup()
 
 /** On every item of the list. */
 @Composable
