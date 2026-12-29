@@ -5,24 +5,26 @@ import coil.request.ImageResult
 import coil.size.Dimension
 
 /**
- * Fetches TMDB images in the size they are shown at instead of the large size the provider links to.
- * A poster card is about 250 px wide; a 500 px or original image costs data, memory and decoding time
- * while scrolling.
+ * Fetches TMDB images in the size they are shown at. A large or original image the provider links to costs data,
+ * memory and decoding time while scrolling, so it is fetched smaller; a small one (episode stills are often 300 px)
+ * looks blurred on a 1080p TV, so it is fetched larger. TMDB serves every image in all these widths.
  */
 object ImageSize {
     /** Widths TMDB serves for every image; the smallest one at least as wide as the card is used. */
-    private val WIDTHS = intArrayOf(185, 342, 500, 780)
+    private val WIDTHS = intArrayOf(185, 342, 500, 780, 1280)
     private val TMDB = Regex("""^(https?://image\.tmdb\.org/t/p/)([^/]+)(/.+)$""")
     private val SIZE_WIDTH = Regex("""^w(\d+)""")
 
-    /** The URL of the same TMDB image at least [px] wide, or null to keep [url] as it is. */
+    /** The URL of the same TMDB image at least [px] wide (at most 1280), or null to keep [url] as it is. */
     fun tmdbForWidth(url: String, px: Int): String? {
         if (px <= 0) return null
         val match = TMDB.matchEntire(url) ?: return null
         val (prefix, size, path) = match.destructured
-        val wanted = WIDTHS.firstOrNull { it >= px } ?: return null
+        val wanted = WIDTHS.firstOrNull { it >= px } ?: WIDTHS.last()
         val current = if (size == "original") Int.MAX_VALUE else SIZE_WIDTH.find(size)?.groupValues?.get(1)?.toIntOrNull() ?: return null
-        if (wanted >= current) return null // never ask for a larger image than the provider gave
+        if (wanted == current) return null
+        // Wider than 1280 px is only worth it when the provider already gave the original.
+        if (current == Int.MAX_VALUE && px > WIDTHS.last()) return null
         return "${prefix}w$wanted$path"
     }
 }

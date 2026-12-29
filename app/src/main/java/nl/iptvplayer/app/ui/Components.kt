@@ -568,11 +568,15 @@ fun <T> LazyListScope.section(
     }
     item(key = "row:$id") {
         val ownState = rememberLazyListState()
+        val state = rowState ?: ownState
         var focused by remember { mutableStateOf(false) }
+        // Coming from the row above or below lands on the card you last had in this row, or else on the first
+        // card in view: not on whichever card happens to be straight below the focus.
+        val memory = rememberKeyedFocusMemory()
         val row: @Composable () -> Unit = {
             LazyRow(
-                state = rowState ?: ownState,
-                modifier = Modifier.onFocusChanged {
+                state = state,
+                modifier = Modifier.rowEntry(memory) { items.getOrNull(state.firstVisibleItemIndex)?.let(key) }.onFocusChanged {
                     if (it.hasFocus && !focused) onRowFocused?.invoke()
                     if (hint != null) {
                         if (it.hasFocus) FocusedRow.id = id else if (FocusedRow.id == id) FocusedRow.id = null
@@ -582,7 +586,9 @@ fun <T> LazyListScope.section(
                 contentPadding = PaddingValues(horizontal = 56.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                itemsIndexed(items, key = { _, it -> key(it) }) { i, it -> content(i, it) }
+                itemsIndexed(items, key = { _, it -> key(it) }) { i, it ->
+                    Box(Modifier.keyedFocusTarget(memory, key(it))) { content(i, it) }
+                }
             }
         }
         if (rowWrapper != null) rowWrapper(row) else row()
