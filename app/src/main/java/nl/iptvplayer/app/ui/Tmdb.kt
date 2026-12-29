@@ -49,7 +49,7 @@ fun TmdbBadge(modifier: Modifier = Modifier, text: String = S.tmdbSource) {
             "TMDB",
             color = TMDB_BLUE,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TMDB_GRADIENT).padding(horizontal = 6.dp, vertical = 1.dp),
         )
         Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.textMuted)

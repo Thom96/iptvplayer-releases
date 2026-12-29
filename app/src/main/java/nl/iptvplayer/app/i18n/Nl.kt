@@ -24,6 +24,8 @@ object Nl : Strings() {
     override val details = "Meer info"
     override val favorite = "Favoriet"
     override val inFavorites = "In favorieten"
+    override val addedToFavorites = "Toegevoegd aan favorieten"
+    override val removedFromFavorites = "Verwijderd uit favorieten"
     override val watched = "Gezien"
     override val cancel = "Annuleren"
     override val remove = "Verwijderen"
@@ -49,7 +51,7 @@ object Nl : Strings() {
     override fun libraryCounts(movies: String, series: String, channels: String) =
         "$movies films · $series series · $channels zenders"
 
-    override val loginIntro = "Log in met de gegevens van je IPTV-provider (Xtream Codes). " +
+    override val loginIntro = "Log in met de gegevens van je IPTV-provider. " +
         "Druk op OK op een veld om het toetsenbord te openen."
     override val serverPlaceholder = "Server-URL (bijv. provider.tv:8080)"
     override val username = "Gebruikersnaam"
@@ -187,6 +189,12 @@ object Nl : Strings() {
     override val allLanguages = "Alle talen"
     override fun visible(counts: String) = "Zichtbaar: $counts"
     override val playback = "Afspelen"
+    override val settingsGeneral = "Algemeen"
+    override val streamFormat = "Stream voor live-tv"
+    override val formatFast = "Snel starten (TS)"
+    override val formatStable = "Stabieler (HLS)"
+    override val settingsHelp = "Hulp"
+    override fun accountStatus(raw: String) = when (raw.lowercase()) { "active" -> "Actief"; "expired" -> "Verlopen"; "banned" -> "Geblokkeerd"; "disabled" -> "Uitgeschakeld"; "trial" -> "Proef"; else -> raw }
     override val playbackHint = "Streamformaat voor live-tv. TS start bij de meeste IPTV-servers sneller; HLS is soms stabieler. " +
         "Werkt het ene niet, dan probeert de app automatisch het andere."
     override val formatAuto = "Automatisch"
@@ -225,6 +233,8 @@ object Nl : Strings() {
     override val logout = "Uitloggen"
     override val logoutQuestion = "Uitloggen?"
     override val logoutWarning = "Daarna moet je server, gebruikersnaam en wachtwoord opnieuw invullen."
+    override val playerKeyHint = "◀ ▶ 10 s spoelen · ingedrukt houden gaat sneller"
+    override val liveKeyHint = "▲ ▼ andere zender · OK menu"
     override val settingsFooter = "Lijsten worden automatisch elke 12 uur ververst. Tijdens het kijken: links/rechts spoelt 10 s terug of 30 s vooruit, " +
         "bij live-tv zap je met omhoog/omlaag door de zenders van de categorie."
 
@@ -233,9 +243,8 @@ object Nl : Strings() {
     override val nextEpisode = "Volgende aflevering"
     override val otherTracks = "Andere…"
     override val playbackSpeed = "Afspeelsnelheid"
-    override val episodesAndMore = "Afleveringen en meer"
+    override val episodes = "Afleveringen"
     override val audioAndSubtitles = "Audio en ondertiteling"
-    override val addToFavorites = "Toevoegen aan favorieten"
     override val watchCredits = "Aftiteling kijken"
     override val skipIntro = "Intro overslaan"
     override val skipRecap = "Terugblik overslaan"

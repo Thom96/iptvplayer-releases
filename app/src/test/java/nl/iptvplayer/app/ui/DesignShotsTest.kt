@@ -1,5 +1,10 @@
 package nl.iptvplayer.app.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.activity.compose.setContent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -148,5 +153,21 @@ class DesignShotsTest {
         // A film on offer in three languages: a chip per language next to the buttons.
         rule.runOnUiThread { vm.nav.add(nl.iptvplayer.app.Screen.Movie(vm.library!!.byKey.getValue(MediaItem.keyOf(Kind.MOVIE, 100)))) }
         shot("10-movie-versions")
+        // Screens that are hard to reach with keys from here: shown on their own.
+        val lib = vm.library!!
+        fun alone(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+            rule.runOnUiThread {
+                rule.activity.setContent {
+                    AppTheme {
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.fillMaxSize().background(Palette.background).padding(start = 64.dp, top = 16.dp),
+                        ) { content() }
+                    }
+                }
+            }
+            shot(name)
+        }
+        alone("11-settings") { SettingsTab(vm, lib) }
+        alone("12-catchup") { CatchupTab(vm, lib) }
     }
 }

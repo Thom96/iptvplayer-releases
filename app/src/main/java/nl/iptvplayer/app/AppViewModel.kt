@@ -171,6 +171,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---------- Profiles and parental control ----------
 
     private val profileStore get() = app.profiles
+    /** Short message at the bottom of the screen, e.g. after adding a favourite with a long press. */
+    var notice by mutableStateOf<String?>(null)
+        private set
+    private var noticeSerial = 0
+
+    fun showNotice(text: String) {
+        notice = text
+        val serial = ++noticeSerial
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(2_500)
+            if (noticeSerial == serial) notice = null
+        }
+    }
+
+    /** Long press on a title or channel: add or remove it, and say which, so the hidden action is not silent. */
+    fun toggleFavorite(key: String) {
+        val adding = key !in storage.favorites.value
+        storage.toggleFavorite(key)
+        showNotice(if (adding) S.addedToFavorites else S.removedFromFavorites)
+    }
+
     var profiles by mutableStateOf(app.profiles.profiles)
         private set
     var activeProfile by mutableStateOf(app.profiles.active)
