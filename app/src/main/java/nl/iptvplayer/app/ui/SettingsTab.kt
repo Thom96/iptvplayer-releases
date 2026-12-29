@@ -1,5 +1,11 @@
 package nl.iptvplayer.app.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.focus.onFocusChanged
@@ -39,7 +45,7 @@ import nl.iptvplayer.app.i18n.appLocale
 import java.text.SimpleDateFormat
 import java.util.Date
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsTab(vm: AppViewModel, library: Library) {
     val creds = vm.client?.creds
@@ -55,8 +61,14 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
     var section by rememberSaveable { mutableStateOf(SettingsSection.GENERAL) }
     val sectionFocus = rememberListFocusMemory()
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(section) { listState.scrollToItem(0) }
-    Row(Modifier.fillMaxSize()) {
+    // Coming in from the menu lands on the chosen group, not on whatever setting happens to be nearest.
+    Row(
+        Modifier.fillMaxSize().focusProperties {
+            enter = { if (it == FocusDirection.Enter) FocusRequester.Default else sectionFocus.target ?: FocusRequester.Default }
+        }.focusGroup(),
+    ) {
         Column(
             Modifier.width(232.dp).padding(start = 40.dp, top = 36.dp).enterFocusAt(sectionFocus),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -68,13 +80,22 @@ fun SettingsTab(vm: AppViewModel, library: Library) {
                     onClick = { section = sec },
                     fill = true,
                     modifier = Modifier
-                        .onFocusChanged { if (it.isFocused) section = sec }
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                section = sec
+                                // Back in the group list: the settings start at the top again.
+                                scope.launch { listState.scrollToItem(0) }
+                            }
+                        }
                         .listFocusTarget(sectionFocus, sec == section),
                 )
             }
         }
         LazyColumn(
-            Modifier.weight(1f).fillMaxHeight(),
+            // Left from a setting goes to the group list, also from a button further right in a row.
+            Modifier.weight(1f).fillMaxHeight().focusProperties {
+                exit = { if (it == FocusDirection.Left) sectionFocus.target ?: FocusRequester.Default else FocusRequester.Default }
+            }.focusGroup(),
             state = listState,
             contentPadding = PaddingValues(start = 32.dp, end = 56.dp, top = 16.dp, bottom = 48.dp),
         ) {
