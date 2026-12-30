@@ -527,7 +527,7 @@ fun TvTextField(
 /** Title + horizontal row; empty = show nothing. */
 fun <T> LazyListScope.section(
     title: String,
-    items: List<T>,
+    allItems: List<T>,
     key: (T) -> String,
     hint: String? = null,
     /** Unique key if the same title occurs more than once (e.g. "Continue watching" for both series and movies). */
@@ -542,6 +542,9 @@ fun <T> LazyListScope.section(
     onRowFocused: (() -> Unit)? = null,
     content: @Composable (index: Int, item: T) -> Unit,
 ) {
+    // Providers list some titles twice (the same series in two categories); two cards with one key make the row
+    // crash, so each key is shown once.
+    val items = allItems.distinctBy(key)
     if (items.isEmpty()) return
     item(key = "title:$id") {
         Row(
