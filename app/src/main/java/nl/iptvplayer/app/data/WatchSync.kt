@@ -15,7 +15,7 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * Shares profiles, continue watching, favourites and recent channels between the TVs of one IPTV account, via
+ * Shares profiles, continue watching, favourites, recent channels and settings between the TVs of one IPTV account, via
  * the Gallo server (`web/app/api/sync`). Each TV keeps what it last agreed with the server (the base); a sync
  * fetches the server's version, merges three ways ([SyncMerge]), applies the result here and stores it there.
  * A TV that shares for the first time while the account already has data takes that data over as it is.
@@ -41,6 +41,7 @@ class WatchSync(
         profiles = profiles.profiles,
         pin = profiles.pin,
         data = profiles.profiles.associate { it.id to storage.profileData(it.id) },
+        settings = storage.sharedSettings(),
     )
 
     /** Something changed here since the last sync with [creds]. */
@@ -86,6 +87,7 @@ class WatchSync(
         if (doc.profiles != local.profiles || doc.pin != local.pin) profiles.replaceAll(doc.profiles, doc.pin)
         local.profiles.map { it.id }.filter { id -> doc.profiles.none { it.id == id } }.forEach(storage::deleteProfileData)
         doc.data.forEach { (id, data) -> if (local.data[id] != data) storage.writeProfileData(id, data) }
+        doc.settings?.let { if (it != local.settings) storage.writeSharedSettings(it) }
         storage.refresh(profiles.activeId)
     }
 

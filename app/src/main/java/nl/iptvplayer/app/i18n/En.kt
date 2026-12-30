@@ -292,7 +292,7 @@ object En : Strings() {
     override val settingsLockedHint = "Enter the PIN to change settings and profiles."
     override val unlock = "Unlock"
     override val profilesSection = "Profiles and parental control"
-    override val profilesHint = "Each profile has its own continue watching, favourites, history and language."
+    override val profilesHint = "Each profile has its own continue watching, favourites and history. Settings hold for all profiles and TVs."
     override val currentProfile = "Current profile"
     override val switchProfile = "Switch profile"
     override val setPin = "Set PIN"

@@ -156,6 +156,61 @@ class WatchSyncTest {
         assertNull(server.seen.firstOrNull { !it.contains(WatchSync.accountKey(creds)) })
     }
 
+    @Test
+    fun settingsHoldForTheWholeAccount() = runBlocking {
+        val server = FakeSyncServer()
+        val living = Tv("living4", server)
+        val attic = Tv("attic4", server)
+        living.storage.setLanguages(setOf("NL", "EN"))
+        living.storage.appLanguage = "nl"
+        living.storage.setAutoNextSeconds(5)
+        living.storage.setSurroundPassthrough(false)
+        living.sync.sync(creds)
+
+        assertTrue(attic.sync.sync(creds))
+        assertEquals(setOf("NL", "EN"), attic.storage.languages.value)
+        assertEquals("nl", attic.storage.appLanguage)
+        assertEquals(5, attic.storage.autoNextSeconds.value)
+        assertTrue(attic.storage.surroundPassthrough.value) // sound stays per TV
+
+        // Changed in the attic: the living room follows, also for another profile.
+        attic.storage.setLanguages(setOf("NL"))
+        attic.sync.sync(creds)
+        living.profiles.save(Profile("pK", "Kids", 2))
+        living.storage.useProfile("pK")
+        living.sync.sync(creds)
+        assertEquals(setOf("NL"), living.storage.languages.value)
+    }
+
+    @Test
+    fun theLanguageChoiceOfTheProfileInUseIsKeptOnUpgrade() {
+        val tv = Tv("upgrade", FakeSyncServer())
+        tv.profiles.save(Profile("pT", "Thom", 1))
+        // As stored by an older version: the choice in the profile's own file.
+        tv.context.getSharedPreferences("iptv_profile_pT", Context.MODE_PRIVATE).edit()
+            .putStringSet("languages", setOf("NL", "EN")).putString("appLanguage", "nl").commit()
+        tv.context.getSharedPreferences("iptv", Context.MODE_PRIVATE).edit().remove("sharedSettings").commit()
+        tv.storage.useProfile("pT")
+        assertEquals(setOf("NL", "EN"), tv.storage.languages.value)
+        tv.storage.useProfile(Profile.MAIN)
+        assertEquals(setOf("NL", "EN"), tv.storage.languages.value) // the same for every profile
+        assertEquals("nl", tv.storage.appLanguage)
+    }
+
+    @Test
+    fun aTvThatNeverSharedSettingsTakesTheAccountsOver() {
+        val main = listOf(Profile(Profile.MAIN, "", 0))
+        val base = SyncDoc(main, null, emptyMap()) // last sync was before settings were shared
+        val attic = base.copy(settings = SharedSettings(languages = setOf("FR")))
+        val living = base.copy(settings = SharedSettings(languages = setOf("NL")))
+        assertEquals(setOf("NL"), SyncMerge.merge(base, attic, living).settings?.languages)
+        // Once shared, a change on this TV wins.
+        val shared = living
+        val changedHere = shared.copy(settings = SharedSettings(languages = setOf("EN")))
+        assertEquals(setOf("EN"), SyncMerge.merge(shared, changedHere, shared).settings?.languages)
+        assertEquals(setOf("DE"), SyncMerge.merge(shared, shared, shared.copy(settings = SharedSettings(languages = setOf("DE")))).settings?.languages)
+    }
+
     // ---------- Fakes ----------
 
     /** A TV: its own storage files, as on a separate device. */

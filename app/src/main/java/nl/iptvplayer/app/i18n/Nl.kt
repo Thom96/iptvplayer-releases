@@ -292,7 +292,7 @@ object Nl : Strings() {
     override val settingsLockedHint = "Voer de pincode in om instellingen en profielen te wijzigen."
     override val unlock = "Ontgrendelen"
     override val profilesSection = "Profielen en ouderlijk toezicht"
-    override val profilesHint = "Elk profiel heeft een eigen verder kijken, favorieten, geschiedenis en taal."
+    override val profilesHint = "Elk profiel heeft een eigen verder kijken, favorieten en geschiedenis. Instellingen gelden voor alle profielen en tv's."
     override val currentProfile = "Huidig profiel"
     override val switchProfile = "Ander profiel"
     override val setPin = "Pincode instellen"
