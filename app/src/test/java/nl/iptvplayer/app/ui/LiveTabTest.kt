@@ -96,9 +96,13 @@ class LiveTabTest {
     fun leftOpensTheCategoriesPerCountryAndThenReachesTheMenu() {
         openLive()
         rule.mainClock.advanceTimeBy(2_000) // preview starts behind the list
+        // Coming in from the menu: the categories, on the chosen one (All channels).
+        assertTrue("the categories open on arrival", shows(S.allChannels) && shows("Nederland"))
+        assertTrue("focus on the chosen category (All channels): ${focusedLeftDp()}", focusedLeftDp() in 90f..130f)
+        press(Key.DirectionRight)
         val channels = focusedLeftDp()
-        assertTrue("channel list on the left, next to the side rail: $channels", channels in 90f..130f)
-        assertTrue("categories hidden at first", !shows("Nederland"))
+        assertTrue("right: the channel list, next to the side rail: $channels", channels in 90f..130f)
+        assertTrue("categories closed", !shows("Nederland"))
         shot("live-channels")
 
         press(Key.DirectionLeft)
