@@ -122,8 +122,7 @@ class DesignShotsTest {
             )
         }
         rule.waitForIdle()
-        shot("01-home")
-        press(Key.DirectionRight)
+        shot("01-home") // starts on the big button, menu folded in
         shot("02-home-hero-focus")
         press(Key.DirectionDown)
         shot("03-home-continue")

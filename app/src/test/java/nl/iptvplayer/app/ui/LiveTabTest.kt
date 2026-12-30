@@ -67,7 +67,9 @@ class LiveTabTest {
             vm.state == AppState.Ready
         }
         rule.waitForIdle()
-        // Side rail: down from Home to Live, then right into the tab.
+        // The app starts on the page itself; Left opens the side rail. Down from Home to Live, then right into the tab.
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
         press(Key.DirectionRight)

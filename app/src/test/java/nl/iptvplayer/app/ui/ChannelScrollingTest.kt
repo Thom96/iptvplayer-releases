@@ -58,6 +58,9 @@ class ChannelScrollingTest {
             vm.state == AppState.Ready
         }
         rule.waitForIdle()
+        // The app starts on the page itself; Left opens the menu.
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
         press(Key.DirectionRight)

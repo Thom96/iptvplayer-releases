@@ -106,6 +106,7 @@ fun HomeScreen(vm: AppViewModel) {
     var navFocused by remember { mutableStateOf(false) }
     val tabFocus = remember { HomeTab.entries.associateWith { FocusRequester() } }
     val tabHolder = rememberSaveableStateHolder()
+    val contentFocus = remember { FocusRequester() }
 
     fun goTo(t: HomeTab) {
         tab = t
@@ -115,7 +116,10 @@ fun HomeScreen(vm: AppViewModel) {
     LaunchedEffect(Unit) {
         if (firstVisit) {
             firstVisit = false
+            // Start on the page itself (the big button at the top of Home), with the menu folded in. Only when
+            // the page has nothing to focus yet does the focus go to the menu.
             tabFocus.getValue(tab).requestSafely()
+            runCatching { contentFocus.requestFocus() }
         }
     }
 
@@ -134,7 +138,9 @@ fun HomeScreen(vm: AppViewModel) {
             Modifier
                 .fillMaxSize()
                 // Home starts with artwork right at the top edge; the other tabs keep a small margin.
-                .padding(start = if (showRail) RailWidth else 0.dp, top = if (showRail && tab != HomeTab.HOME) 16.dp else 0.dp),
+                .padding(start = if (showRail) RailWidth else 0.dp, top = if (showRail && tab != HomeTab.HOME) 16.dp else 0.dp)
+                .focusRequester(contentFocus)
+                .focusGroup(),
         ) {
             tabHolder.SaveableStateProvider(tab.name) {
                 when (tab) {
