@@ -14,7 +14,7 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
     private val prefs = context.getSharedPreferences("iptv", Context.MODE_PRIVATE)
 
     /**
-     * Storage of the active profile: favourites, watched, continue watching, recent channels and languages.
+     * Storage of the active profile: favourites, watched, continue watching and recent channels.
      * The first profile uses the same file as before profiles existed, so an update keeps everything.
      */
     private var profilePrefs = prefs
@@ -26,7 +26,23 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
         _watched.value = profilePrefs.getStringSet("watched", emptySet())!!.toSet()
         _progress.value = loadProgress()
         _recentLive.value = loadRecentLive()
-        _languages.value = profilePrefs.getStringSet("languages", emptySet())!!.toSet()
+        takeOverProfileSettings()
+    }
+
+    /**
+     * The app language and the language filter used to be per profile; now they hold for all. Once, on the
+     * first start after that change, the choice of the profile in use is kept for everyone.
+     */
+    private fun takeOverProfileSettings() {
+        if (prefs.getBoolean("sharedSettings", false)) return
+        if (profilePrefs !== prefs) {
+            profilePrefs.getString("appLanguage", null)?.let { prefs.edit().putString("appLanguage", it).apply() }
+            profilePrefs.getStringSet("languages", null)?.let { tags ->
+                _languages.value = tags.toSet()
+                prefs.edit().putStringSet("languages", tags).apply()
+            }
+        }
+        prefs.edit().putBoolean("sharedSettings", true).apply()
     }
 
     /** Removes everything a deleted profile had stored. */
@@ -212,13 +228,15 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
 
     /** Code of the chosen app language (e.g. "en"); null as long as nothing was chosen on first start. */
     var appLanguage: String?
-        // A new profile starts in the language of the device's first profile.
-        get() = profilePrefs.getString("appLanguage", null) ?: prefs.getString("appLanguage", null)
-        set(value) { profilePrefs.edit().putString("appLanguage", value).apply() }
+        // One for all profiles (and, via WatchSync, all TVs of the account). Before, each profile had its own;
+        // the first profile's choice is kept.
+        get() = prefs.getString("appLanguage", null)
+        set(value) { prefs.edit().putString("appLanguage", value).apply() }
 
     // ---------- Languages of the catalogue ----------
 
-    private val _languages = MutableStateFlow(profilePrefs.getStringSet("languages", emptySet())!!.toSet())
+    // One choice for all profiles (and all TVs of the account), like the app language.
+    private val _languages = MutableStateFlow(prefs.getStringSet("languages", emptySet())!!.toSet())
     /** Chosen language labels (e.g. "NL", "MULTI"); empty = show all languages. */
     val languages: StateFlow<Set<String>> = _languages
 
@@ -227,7 +245,7 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
     /** All chosen languages at once; empty = show all languages. */
     fun setLanguages(tags: Set<String>) {
         _languages.value = tags
-        profilePrefs.edit().putStringSet("languages", tags).apply()
+        prefs.edit().putStringSet("languages", tags).apply()
     }
 
     private fun markWatched(key: String) {
@@ -270,6 +288,24 @@ class Storage(private val context: Context, private val cipher: SecretCipher = K
             .putStringSet("watched", data.watched)
             .putString("recentLive", data.recentLive.joinToString(","))
             .apply()
+    }
+
+    /** The settings shared by the whole account (see [SharedSettings]). */
+    fun sharedSettings(): SharedSettings = SharedSettings(
+        appLanguage = appLanguage,
+        languages = _languages.value,
+        liveFormat = _liveFormat.value,
+        autoNextSeconds = _autoNextSeconds.value,
+        timeshiftMinutes = _timeshiftMinutes.value,
+    )
+
+    /** Takes over the account's settings (from another TV). */
+    fun writeSharedSettings(s: SharedSettings) {
+        if (s.appLanguage != null) appLanguage = s.appLanguage
+        if (s.languages != _languages.value) setLanguages(s.languages)
+        if (s.liveFormat != _liveFormat.value) setLiveFormat(s.liveFormat)
+        if (s.autoNextSeconds != _autoNextSeconds.value) setAutoNextSeconds(s.autoNextSeconds)
+        if (s.timeshiftMinutes != _timeshiftMinutes.value) setTimeshiftMinutes(s.timeshiftMinutes)
     }
 
     /** Reloads the lists of the active profile after [writeProfileData]. */

@@ -119,6 +119,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         storage.appLanguage = language.code
         I18n.language = language
         languageChosen = true
+        scheduleSync(SYNC_DELAY_MS)
     }
 
     // ---------- Sharing between TVs ----------
@@ -165,7 +166,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         hasPin = profileStore.hasPin
         activeProfile = profileStore.active
         if (!profileChosen && profiles.size > 1 && profileScreen == null) profileScreen = ProfileMode.PICK
+        // Settings from another TV: the app language and the language filter.
+        AppLanguage.fromCode(storage.appLanguage)?.let { if (it != I18n.language) I18n.language = it }
         if (activeProfile != before) refilter()
+        else if (storage.languages.value != filteredFor) applyLanguageFilter()
     }
 
     // ---------- Profiles and parental control ----------
@@ -219,7 +223,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (profile.id == activeProfile.id) return
         profileStore.activeId = profile.id
         storage.useProfile(profile.id)
-        AppLanguage.fromCode(storage.appLanguage)?.let { I18n.language = it }
         activeProfile = profile
         settingsUnlocked = false
         nav.clear()
@@ -432,6 +435,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { scheduleSync(SYNC_DELAY_MS) }
         }
         viewModelScope.launch { profileEdits.collect { scheduleSync(SYNC_DELAY_MS) } }
+        // The account's settings (see SharedSettings).
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(storage.languages, storage.liveFormat, storage.autoNextSeconds, storage.timeshiftMinutes) { a, b, c, d -> listOf(a, b, c, d) }
+                .drop(1)
+                .collect { scheduleSync(SYNC_DELAY_MS) }
+        }
         viewModelScope.launch { storage.progress.drop(1).collect { scheduleSync(SYNC_PROGRESS_DELAY_MS) } }
         // At startup, wait a bit and then check in the background whether there is an update.
         viewModelScope.launch {
@@ -524,6 +533,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val visible = withContext(Dispatchers.Default) {
             lib.filtered(storage.languages.value).also { it.newestMovies; it.newestSeries }
         }
+        filteredFor = storage.languages.value
         fullLibrary = full
         library = lib
         visibleLibrary = visible
@@ -546,10 +556,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var filterJob: kotlinx.coroutines.Job? = null
 
+    /** The language choice the visible library was filtered with. */
+    private var filteredFor: Set<String>? = null
+
     /** Recomputes the visible library; a new choice cancels a computation that is still running. */
     private fun applyLanguageFilter() {
         val lib = library ?: return
         val languages = storage.languages.value
+        filteredFor = languages
         filterJob?.cancel()
         filterJob = viewModelScope.launch {
             visibleLibrary = withContext(Dispatchers.Default) {

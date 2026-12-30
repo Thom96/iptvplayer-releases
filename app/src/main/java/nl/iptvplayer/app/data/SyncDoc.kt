@@ -11,6 +11,36 @@ data class ProfileData(
     val recentLive: List<String> = emptyList(),
 )
 
+/**
+ * Settings that hold for the whole account: every profile on every TV. Sound and picture (surround, frame rate)
+ * stay per TV, because they depend on the TV and the sound bar.
+ */
+data class SharedSettings(
+    val appLanguage: String? = null,
+    val languages: Set<String> = emptySet(),
+    val liveFormat: String = "auto",
+    val autoNextSeconds: Int = 10,
+    val timeshiftMinutes: Int = 30,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        appLanguage?.let { put("appLanguage", it) }
+        put("languages", JSONArray(languages.toList()))
+        put("liveFormat", liveFormat)
+        put("autoNextSeconds", autoNextSeconds)
+        put("timeshiftMinutes", timeshiftMinutes)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): SharedSettings = SharedSettings(
+            appLanguage = o.optString("appLanguage").ifEmpty { null },
+            languages = o.optJSONArray("languages").strings().toSet(),
+            liveFormat = o.optString("liveFormat").ifEmpty { "auto" },
+            autoNextSeconds = o.optInt("autoNextSeconds", 10),
+            timeshiftMinutes = o.optInt("timeshiftMinutes", 30),
+        )
+    }
+}
+
 /** The PIN as stored (salted hash), so it works the same on every TV. */
 data class PinData(val salt: String, val hash: String)
 
@@ -19,11 +49,14 @@ data class SyncDoc(
     val profiles: List<Profile>,
     val pin: PinData?,
     val data: Map<String, ProfileData>,
+    /** Null in documents from before settings were shared. */
+    val settings: SharedSettings? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("v", 1)
         put("profiles", JSONArray().apply { profiles.forEach { put(it.toJson()) } })
         pin?.let { put("pin", JSONObject().put("salt", it.salt).put("hash", it.hash)) }
+        settings?.let { put("settings", it.toJson()) }
         put("data", JSONObject().apply {
             data.forEach { (id, d) ->
                 put(id, JSONObject().apply {
@@ -53,7 +86,7 @@ data class SyncDoc(
                     recentLive = d.optJSONArray("recentLive").strings(),
                 )
             }
-            return SyncDoc(profiles, pin, data)
+            return SyncDoc(profiles, pin, data, o.optJSONObject("settings")?.let(SharedSettings::fromJson))
         }
     }
 }
@@ -131,7 +164,14 @@ object SyncMerge {
         val data = mergedProfiles.associate { p ->
             p.id to mergeProfileData(b.data[p.id], local.data[p.id] ?: ProfileData(), remote.data[p.id] ?: ProfileData())
         }
-        return SyncDoc(mergedProfiles, pin, data)
+        // Settings: changed here since the last sync → this TV's; otherwise the account's. A TV that never shared
+        // settings yet takes over what the account already has (the TV that shared first leads).
+        val settings = when {
+            b.settings == null -> remote.settings ?: local.settings
+            local.settings != b.settings -> local.settings
+            else -> remote.settings ?: local.settings
+        }
+        return SyncDoc(mergedProfiles, pin, data, settings)
     }
 
     fun mergeProfileData(base: ProfileData?, local: ProfileData, remote: ProfileData): ProfileData {
