@@ -494,8 +494,20 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         Column(
             Modifier
                 .fillMaxSize()
-                // From the side rail straight into the channel list (where you were).
-                .focusProperties { enter = { if (guideMode) FocusRequester.Default else channelFocus.target ?: channelListFocus } }
+                // From the side rail (Right) into the categories, at the chosen one: that is where you pick what to
+                // watch. Other ways in (e.g. back from full screen) land in the channel list, where you were.
+                .focusProperties {
+                    enter = {
+                        when {
+                            guideMode -> FocusRequester.Default
+                            it == FocusDirection.Right && !catOpen -> { catOpen = true; FocusRequester.Cancel }
+                            it == FocusDirection.Right -> if (selectedGroup?.group != null) subListFocus else groupListFocus
+                            // The categories asking for the focus as they open: let that through.
+                            catOpen -> FocusRequester.Default
+                            else -> channelFocus.target ?: channelListFocus
+                        }
+                    }
+                }
                 .focusGroup()
                 .alpha(if (fullscreen) 0f else 1f)
                 .padding(start = if (guideMode) 32.dp else 24.dp, end = 32.dp, top = 4.dp),

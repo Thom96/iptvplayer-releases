@@ -63,7 +63,8 @@ class ChannelScrollingTest {
         rule.waitForIdle()
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
-        press(Key.DirectionRight)
+        press(Key.DirectionRight) // into Live TV: the categories
+        press(Key.DirectionRight) // the channel list
         return focusedChannel()
     }
 
