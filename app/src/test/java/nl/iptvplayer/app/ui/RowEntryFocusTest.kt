@@ -11,6 +11,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -77,5 +79,22 @@ class RowEntryFocusTest {
         assertEquals("a2", focusedText())
         press(Key.DirectionDown)
         assertEquals("b3", focusedText())
+    }
+
+    @Test
+    fun aRowWithTheSameTitleTwiceShowsItOnce() {
+        // Searching "Friends": the provider lists the same series in two categories.
+        rule.setContent {
+            AppTheme {
+                LazyColumn {
+                    section("Series", listOf("friends", "friends", "joey"), { it }) { _, k ->
+                        Surface(onClick = {}, modifier = Modifier.size(140.dp, 80.dp)) { Text(k) }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodesWithText("friends").assertCountEquals(1)
+        rule.onNodeWithText("joey").assertExists()
     }
 }
