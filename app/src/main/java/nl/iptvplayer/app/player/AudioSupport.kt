@@ -2,6 +2,7 @@ package nl.iptvplayer.app.player
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
@@ -63,3 +64,12 @@ fun audioFormatName(mime: String?, codecs: String? = null): String = when (mime)
         ?: mime?.substringAfter('/')?.uppercase()
         ?: "?"
 }
+
+/**
+ * Audio as a film or programme, with audio focus: when Gallo starts playing, other apps playing sound (such as
+ * Spotify cast to the Chromecast) stop, and Gallo pauses when another app takes over the sound.
+ */
+val mediaAudioAttributes: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(C.USAGE_MEDIA)
+    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+    .build()

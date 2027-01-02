@@ -189,6 +189,7 @@ class PlayerActivity : ComponentActivity() {
             .setLoadControl(fastStartLoadControl())
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(30_000)
+            .setAudioAttributes(mediaAudioAttributes, /* handleAudioFocus = */ true)
             .build()
         // Turn on subtitles in the app's language automatically if available (not for English: the
         // audio is usually English already); audio in the original language.

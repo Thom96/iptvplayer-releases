@@ -100,6 +100,7 @@ import nl.iptvplayer.app.data.TextMatch
 import nl.iptvplayer.app.player.PlaybackSession
 import nl.iptvplayer.app.player.StreamRecovery
 import nl.iptvplayer.app.player.FrameRateMatcher
+import nl.iptvplayer.app.player.mediaAudioAttributes
 import nl.iptvplayer.app.player.fastStartLoadControl
 import nl.iptvplayer.app.player.timeshift.LiveTimeshift
 import nl.iptvplayer.app.player.timeshift.TimeshiftBar
@@ -223,6 +224,7 @@ fun LiveTab(vm: AppViewModel, library: Library) {
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(timeshift?.dataSourceFactory(dataSource) ?: dataSource))
             .setLoadControl(fastStartLoadControl())
+            .setAudioAttributes(mediaAudioAttributes, /* handleAudioFocus = */ true)
             .build()
     }
     // TV refresh rate to the channel's frame rate (Settings), only in full screen: switching blanks the screen.
