@@ -78,6 +78,9 @@ De app is gratis: er is geen activatie, proefperiode of admin panel meer.
 - `/api/sync` (GET/PUT): profielen, "Verder kijken", favorieten en recente zenders, gedeeld tussen de tv's van één
   IPTV-account (tabel `sync_state`). De app stuurt geen inloggegevens, alleen een SHA-256-sleutel die daaruit is
   berekend (`WatchSync.accountKey`); de server bewaart daar nog een hash van. Samenvoegen gebeurt in de app (`SyncMerge`).
+- `/api/crash` (POST/GET): de app bewaart een crash op de tv en stuurt hem bij de volgende start (`CrashLog`), zonder
+  server, gebruikersnaam en wachtwoord (tabel `crash_log`, de nieuwste 500). Uitlezen: GET met header
+  `X-Gallo-Admin` gelijk aan de Vercel-variabele `CRASH_READ_TOKEN` (op te vragen via de Vercel-koppeling).
 - Tabellen worden bij de eerste aanvraag zelf aangemaakt (`web/lib/db.ts`).
 - Controleren: `cd web && npm ci && npx next build`.
 

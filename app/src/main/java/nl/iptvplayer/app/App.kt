@@ -1,5 +1,7 @@
 package nl.iptvplayer.app
 
+import nl.iptvplayer.app.data.CrashLog
+
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -48,6 +50,11 @@ class App : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // A crash is kept on the TV and sent to the Gallo server at the next start, without the login.
+        CrashLog.install(this, BuildConfig.VERSION_NAME) {
+            storage.credentials?.let { listOf(CrashLog.hostOf(it.server), it.username, it.password) }.orEmpty()
+        }
+        Thread { CrashLog.sendPending(this, http) }.apply { isDaemon = true }.start()
         I18n.language = AppLanguage.fromCode(storage.appLanguage) ?: AppLanguage.DEFAULT
     }
 
