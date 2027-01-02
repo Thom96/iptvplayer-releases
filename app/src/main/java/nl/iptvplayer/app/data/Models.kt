@@ -49,9 +49,9 @@ class MediaItem(
 }
 
 class Library(
-    val liveCategories: List<Category>,
-    val movieCategories: List<Category>,
-    val seriesCategories: List<Category>,
+    liveCategories: List<Category>,
+    movieCategories: List<Category>,
+    seriesCategories: List<Category>,
     live: List<MediaItem>,
     movies: List<MediaItem>,
     series: List<MediaItem>,
@@ -59,6 +59,10 @@ class Library(
 ) {
     // Providers list some titles twice (the same series in two categories, with the same id). Every list on screen
     // is keyed by the title's key, and a key shown twice makes the list crash, so each key is kept once.
+    // The same goes for categories: a category listed twice would crash the category lists.
+    val liveCategories: List<Category> = liveCategories.distinctBy { it.id }
+    val movieCategories: List<Category> = movieCategories.distinctBy { it.id }
+    val seriesCategories: List<Category> = seriesCategories.distinctBy { it.id }
     val live: List<MediaItem> = live.distinctBy { it.key }
     val movies: List<MediaItem> = movies.distinctBy { it.key }
     val series: List<MediaItem> = series.distinctBy { it.key }

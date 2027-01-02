@@ -32,6 +32,12 @@ const SCHEMA = [
      data          TEXT NOT NULL,
      updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
+  // Crash reports from the app (see app/api/crash), without login details.
+  `CREATE TABLE IF NOT EXISTS crash_log (
+     id            SERIAL PRIMARY KEY,
+     report        TEXT NOT NULL,
+     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
 ];
 
 async function ensureSchema(): Promise<void> {

@@ -17,4 +17,16 @@ class LibraryDedupTest {
         assertEquals(demo.live.size, lib.live.size)
         assertEquals(lib.series.map { it.key }.distinct(), lib.series.map { it.key })
     }
+
+    @Test
+    fun aCategoryListedTwiceIsKeptOnce() {
+        val demo = DemoData.library()
+        val lib = Library(
+            demo.liveCategories + demo.liveCategories.first(), demo.movieCategories + demo.movieCategories.first(),
+            demo.seriesCategories + demo.seriesCategories.first(), demo.live, demo.movies, demo.series, demo.updatedAt,
+        )
+        assertEquals(demo.liveCategories.size, lib.liveCategories.size)
+        assertEquals(demo.movieCategories.size, lib.movieCategories.size)
+        assertEquals(demo.seriesCategories.size, lib.seriesCategories.size)
+    }
 }

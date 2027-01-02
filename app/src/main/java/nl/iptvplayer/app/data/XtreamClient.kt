@@ -248,7 +248,7 @@ class XtreamClient(
             val o = arr.optJSONObject(i) ?: return@List null
             val id = o.optString("category_id").takeIf { it.isNotEmpty() } ?: return@List null
             Category(id, o.optString("category_name").trim().ifEmpty { S.unnamedCategory })
-        }.filterNotNull()
+        }.filterNotNull().distinctBy { it.id }
     }
 
     /** Streaming parse: the movie list can be tens of MB. */
@@ -375,7 +375,9 @@ class XtreamClient(
                 )
             }
         }
-        val seasons = episodes.groupBy { it.season }.toSortedMap().map { (nr, eps) ->
+        // Some providers list an episode twice (e.g. in two qualities, same id); the episode list is keyed by id,
+        // and an id shown twice would crash it, so each episode is kept once.
+        val seasons = episodes.distinctBy { it.id }.groupBy { it.season }.toSortedMap().map { (nr, eps) ->
             Season(nr, seasonNames[nr] ?: S.seasonName(nr), eps.sortedBy { it.number })
         }
 
